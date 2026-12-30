@@ -1,4 +1,6 @@
 'use client'
+import { BranchCover, HoursCard } from './branch-info'
+import { shiftTime, guestTime, official } from '../lib/boom/hours'
 import { InstallHelp } from './install'
 
 import React, { useState, useRef, useEffect } from 'react'
@@ -63,8 +65,9 @@ import {
   type DB,
 } from '../lib/boom/model'
 import { type Command, canReview } from '../lib/boom/actions'
+import { DeleteAccount } from './delete-account'
 import { Quick } from './quick'
-import { api, leave, LoginRequired, reason, type Session } from './online'
+import { api, leave, LoginRequired, reason, type Device, type Session } from './online'
 const img = (name: string) => '/art/' + name + '.webp'
 const logo = '/art/icon192.png',
   mark = '/art/mark.png',
@@ -127,7 +130,15 @@ function Stars({ n }: { n: number }) {
     </span>
   )
 }
-export function App({ online, exit }: { online: Session; exit: string }) {
+export function App({
+  online,
+  exit,
+  device,
+}: {
+  online: Session
+  exit: string
+  device: (d: Device) => void
+}) {
   const [db, setDB] = useState(online.db),
     id = online.id
   const real = true,
@@ -191,7 +202,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
         .toLocaleDateString(kk ? 'kk-KZ' : 'ru-RU', { month: 'long', year: 'numeric' })
         .replace(/ г\.$/, ''),
     )
-  const hours = (b: number) => branch(b).start + ' – ' + branch(b).end
+  const hours = (b: number, day = TODAY) => shiftTime(branch(b), day, kk)
   const dateStamp = (d: string) =>
     d === TODAY
       ? t('Сегодня', 'Бүгін') + ', ' + pretty(d)
@@ -282,6 +293,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           setDB((prev) => (prev.revision <= s.db.revision ? s.db : prev))
         }
       } catch (e) {
+        if (done) return
         if (e instanceof LoginRequired) location.reload()
         else offline(true)
       } finally {
@@ -333,7 +345,22 @@ export function App({ online, exit }: { online: Session; exit: string }) {
     }
   }
   const exitButton = (
-    <button className="link" onClick={() => void leave(exit, false).catch(handle)}>
+    <button
+      className="link"
+      onClick={() => {
+        if (
+          online.pin &&
+          !confirm(
+            t(
+              'Полный выход отключит PIN на этом устройстве. Чтобы оставить PIN, выбери «Заблокировать». Выйти полностью?',
+              'Шықсаң, осы құрылғыдағы PIN жойылады. PIN сақтау үшін «Құлыптау» түймесін таңда. Толық шығу керек пе?',
+            ),
+          )
+        )
+          return
+        void leave(exit, false).catch(handle)
+      }}
+    >
       {t('Выйти из аккаунта', 'Шығу')}
     </button>
   )
@@ -487,7 +514,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             {branch(s.b).name} {r.urgent && <small className="flag">{t('Срочно', 'Шұғыл')}</small>}
           </strong>
           <div className="minor">
-            {role(s.job)} · {hours(s.b)}
+            {role(s.job)} · {hours(s.b, s.day)}
           </div>
         </div>
         <Right size={18} />
@@ -519,7 +546,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
               {t('Ближайшая смена', 'Келесі ауысым')}
             </em>
             <span>{dateStamp(first.day)}</span>
-            <b>{hours(first.b)}</b>
+            <b>{hours(first.b, first.day)}</b>
             <span className="small">
               {role(me.job)}
               {first.b !== b ? ' · ' + branch(first.b).name : ''}
@@ -684,7 +711,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
                   <Clock />
                 </span>
                 <div className="grow">
-                  <h2>{hours(s.b)}</h2>
+                  <h2>{hours(s.b, s.day)}</h2>
                   <div className="minor">
                     {branch(s.b).name} · {role(s.job)}
                   </div>
@@ -764,7 +791,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             <Cal />
             {pretty(s.day, true)}
           </em>
-          <b>{hours(s.b)}</b>
+          <b>{hours(s.b, s.day)}</b>
           <span>
             {branch(s.b).name} · {role(s.job)}
           </span>
@@ -936,7 +963,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             <Cal />
             {pretty(s.day, true)}
           </em>
-          <b>{hours(s.b)}</b>
+          <b>{hours(s.b, s.day)}</b>
           <span>
             {branch(s.b).name} · {role(s.job)}
           </span>
@@ -1219,6 +1246,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
         )}
         {tab === 1 ? (
           <BranchMap
+            kk={kk}
             key={visible.map((s) => s.id).join()}
             branches={orgs}
             mine={me.base}
@@ -1241,7 +1269,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
                     <div>
                       <strong>{z.name}</strong>{' '}
                       {r.urgent && <small className="flag">{t('Срочно', 'Шұғыл')}</small>}
-                      <div className="minor">{hours(s.b)}</div>
+                      <div className="minor">{hours(s.b, s.day)}</div>
                     </div>
                   </button>
                   <button aria-label="В избранное" className="link" onClick={() => favorite(z.id)}>
@@ -1394,14 +1422,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             <Heart color="#a65326" fill={me.fav.includes(z.id) ? '#a65326' : 'none'} />
           </button>,
         )}
-        <div className="hero short">
-          <em>
-            <Pin />
-            Алматы
-          </em>
-          <b>{z.name}</b>
-        </div>
-
+        <BranchCover branch={z} t={t} />
         <div className="between">
           <h2>{z.name}</h2>
           {!!rates.length && (
@@ -1415,13 +1436,19 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           </div>
           {branchLink(z.id)}
         </div>
-        <div className="between">
-          <span className="meta">
-            <Clock size={17} />
-            {t('Смена', 'Ауысым')}
-          </span>
-          <b>{hours(z.id)}</b>
-        </div>
+        <HoursCard
+          branch={z}
+          today={TODAY}
+          kk={kk}
+          t={t}
+          canEdit={(owner || manager) && me.sites.includes(z.id)}
+          save={async (week) =>
+            (await act(
+              { kind: 'branchHours', b: z.id, week },
+              t('Часы сохранены', 'Уақыт сақталды'),
+            )) !== undefined
+          }
+        />
         {lead && lead.id !== id && !owner && (
           <button className="btn warm" onClick={() => go('chat~' + lead.id)}>
             <Chat />
@@ -1769,7 +1796,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             {dateTile(s.day)}
             <div>
               {branch(s.b).name}
-              <div className="minor">{hours(s.b)}</div>
+              <div className="minor">{hours(s.b, s.day)}</div>
             </div>
           </div>
         ))}
@@ -1822,7 +1849,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           {t('Дата', 'Күні')}
           <input type="date" min={TODAY} value={date} onChange={(e) => D(e.target.value)} />
         </label>
-        <p>{hours(b)}</p>
+        <p>{hours(b, date)}</p>
         <label>
           <input type="checkbox" checked={isFast} onChange={() => Fast(!isFast)} />{' '}
           {t('Срочно', 'Шұғыл')}
@@ -2115,7 +2142,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
               </div>
             </div>
           )}
-          {mode === 'edit' ? (
+          {self && mode === 'edit' ? (
             <form
               className="stack"
               onSubmit={async (e) => {
@@ -2125,6 +2152,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
                   (await act(
                     {
                       kind: 'profile',
+                      name: String(values.get('name') || ''),
                       bio: String(values.get('bio') || ''),
                       langs: String(values.get('langs') || ''),
                       skills: String(values.get('skills') || ''),
@@ -2135,6 +2163,17 @@ export function App({ online, exit }: { online: Session; exit: string }) {
                   S('all')
               }}
             >
+              <label className="form">
+                {t('Имя для команды', 'Топтағы атың')}
+                <input
+                  defaultValue={u.name}
+                  required
+                  name="name"
+                  autoComplete="nickname"
+                  minLength={2}
+                  maxLength={40}
+                />
+              </label>
               {(['bio', 'langs', 'skills'] as const).map((k, i) => (
                 <label key={k} className="form">
                   {[t('О себе', 'Өзім туралы'), t('Языки', 'Тілдер'), t('Навыки', 'Дағдылар')][i]}
@@ -2247,6 +2286,11 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           </div>
         )}
         {self && <InstallHelp kk={kk} />}
+        {self && (
+          <button className="link danger deleteLink" onClick={() => go('delete-account')}>
+            {t('Удалить аккаунт', 'Аккаунтты жою')}
+          </button>
+        )}
         {u.job < 7 && reviews(u.id)}
       </>
     )
@@ -2420,11 +2464,18 @@ export function App({ online, exit }: { online: Session; exit: string }) {
   }
   function screen() {
     switch (view) {
+      case 'delete-account':
+        return (
+          <>
+            {top(t('Удаление аккаунта', 'Аккаунтты жою'))}
+            <DeleteAccount name={me.name} account={id} owner={owner} back={back} t={t} />
+          </>
+        )
       case 'security':
         return (
           <>
             {top(t('Быстрый вход', 'Жылдам кіру'))}
-            <Quick t={t} exit={exit} />
+            <Quick t={t} exit={exit} account={id} device={device} />
           </>
         )
       case 'profile':
@@ -2449,15 +2500,29 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           <>
             {top(t('Филиалы', 'Филиалдар'))}
             {search(t('Название или адрес', 'Аты не мекенжайы'))}
+            <p>
+              {t(
+                'Сегодня по времени Алматы. Звёздочкой отмечены предварительные часы.',
+                'Алматы уақыты. Жұлдызша алдын ала уақытты көрсетеді.',
+              )}
+            </p>
             {navs([t('Все', 'Барлығы'), t('Избранные', 'Таңдаулылар')])}
             {orgs
               .filter((a) => matches(a.name + ' ' + a.address) && (!tab || me.fav.includes(a.id)))
               .map((a) => (
                 <div className="panel pad row" key={a.id}>
                   <button className="grow" onClick={() => go('branch~' + a.id)}>
+                    {a.id === 3 && (
+                      <img className="megaMini" src="/art/mega/76.webp" alt="" loading="lazy" />
+                    )}
                     <strong>{a.name}</strong>
+                    <div className="minor">{a.address}</div>
+                    <div className="branchInfo">
+                      {t('Гости', 'Қонақтар')} · {guestTime(a, TODAY, kk)}
+                    </div>
                     <div className="minor">
-                      {a.address} · {a.start}
+                      {t('Смена', 'Ауысым')} · {hours(a.id)}
+                      {!a.week && !official(a.id) && a.id !== 18 ? ' *' : ''}
                     </div>
                   </button>
                   <button className="link" onClick={() => favorite(a.id)} aria-label="Избранное">
@@ -2493,7 +2558,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
                     {dateTile(s.day)}
                     <div className="grow">
                       <b>{branch(s.b).name}</b>
-                      <div className="minor">{r ? status(r) : hours(s.b)}</div>
+                      <div className="minor">{r ? status(r) : hours(s.b, s.day)}</div>
                     </div>
                     <Right size={18} />
                   </button>
@@ -2701,6 +2766,18 @@ export function App({ online, exit }: { online: Session; exit: string }) {
           </button>
         )}
         <div ref={body} className={'scroll view-' + view} key={page + id}>
+          {view === 'home' && !online.pin && !online.face && (
+            <button className="warm setupQuick row" onClick={() => go('security')}>
+              <KeyRound size={21} />
+              <span className="grow">
+                <strong>{t('Настроить быстрый вход', 'Жылдам кіруді баптау')}</strong>
+                <small>
+                  {t('PIN или Face ID при каждом открытии', 'Әр ашқанда PIN немесе Face ID')}
+                </small>
+              </span>
+              <Right size={18} />
+            </button>
+          )}
           {screen()}
         </div>
         {view !== 'chat' && nav}
@@ -2714,6 +2791,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
   )
 }
 function BranchMap({
+  kk,
   branches,
   mine,
   requests,
@@ -2722,6 +2800,7 @@ function BranchMap({
   t,
   pretty,
 }: {
+  kk: boolean
   branches: DB['branches']
   mine: number
   requests: Req[]
@@ -2825,7 +2904,7 @@ function BranchMap({
       {!list.length && <p>{t('Здесь нет подходящих смен', 'Сәйкес ауысым жоқ')}</p>}
       {list.map((q) => (
         <button className="btn" key={q.id} onClick={() => go('detail~' + q.id)}>
-          {pretty(getShift(q).day)} · {z.start} – {z.end}
+          {pretty(getShift(q).day)} · {shiftTime(z, getShift(q).day, kk)}
           <Right />
         </button>
       ))}

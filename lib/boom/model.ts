@@ -19,6 +19,7 @@ export const group = (j: number) => (j < 4 ? 7 : j < 6 ? 8 : 9)
 export const permissions = (j: number) =>
   j === 7 ? [0, 1, 2, 3] : j === 8 ? [4, 5] : j === 9 ? [6] : j === 10 ? [7, 8, 9] : j === 11 ? [10] : []
 export type Branch = {
+  week?: import('./hours').DayHours[]
   id: number
   name: string
   address: string
@@ -61,7 +62,7 @@ export type Request = {
   returnShift?: string
   reason?: string
 }
-export type Note = { to: string; text: string; ref?: string; seen: boolean }
+export type Note = { author?: string; to: string; text: string; ref?: string; seen: boolean }
 export type DB = {
   today?: string
   users: Account[]
@@ -75,6 +76,7 @@ export type DB = {
   drafts: Record<string, Shift[]>
   stages: Record<string, string>
   votes: Record<string, string>
+  logAuthors?: (string | null)[]
   logs: string[]
   reviews: { by: string; target: string; rate: number; body: string }[]
   available: Record<string, boolean>
@@ -157,8 +159,8 @@ export const allowed = (db: DB, r: Request, p: Account) => {
   )
 }
 export const staff = (db: DB, s: Shift) => db.users.filter((p) => canManage(p, s))
-export function notify(db: DB, ids: string[], text: string, ref?: string) {
-  for (const to of new Set(ids)) db.notes.unshift({ to, text, ref, seen: false })
+export function notify(db: DB, ids: string[], text: string, ref?: string, author?: string) {
+  for (const to of new Set(ids)) db.notes.unshift({ to, text, ref, author, seen: false })
 }
 export function createPost(
   db: DB,
@@ -240,7 +242,7 @@ export function respond(db: DB, p: Account, r: Request, swapId?: string) {
     db.votes['swap:' + r.id + ':' + p.id] = back.id
   }
   r.applicants.push(p.id)
-  notify(db, [r.by], p.name + ' · новый отклик', r.id)
+  notify(db, [r.by], p.name + ' · новый отклик', r.id, p.id)
 }
 export function selectPerson(db: DB, p: Account, r: Request, id: string) {
   const s = ownerOf(db, r),
@@ -322,6 +324,7 @@ export function decide(db: DB, p: Account, r: Request, ok: boolean, reason = '')
       [r.by, u.id],
       'Подтверждено · ' + s.day + ' · ' + db.branches[s.b - 1].name + ' · ' + u.name,
       r.id,
+      u.id,
     )
     notify(
       db,
@@ -335,6 +338,7 @@ export function decide(db: DB, p: Account, r: Request, ok: boolean, reason = '')
     r.state = 'rejected'
     notify(db, all, 'Заявка отклонена · ' + r.reason, r.id)
   }
+  ;(db.logAuthors ??= []).unshift(p.id)
   db.logs.unshift(
     p.name +
       ' · ' +

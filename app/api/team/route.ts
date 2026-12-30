@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers'
 import { getChatGPTUser } from '../../chatgpt-auth'
 import { credentials, permitted } from '../../../lib/boom/access'
 import { passkeys } from '../../../lib/boom/passkeys'
+import { eraseProfile } from '../../../lib/boom/account'
 import { check } from '../../../lib/boom/model'
 import {
   emptyTeam,
@@ -36,8 +37,11 @@ export async function POST(request: Request) {
     if (op === 'checkBrowser') return send({ ready: auth.canPersist() })
     if (op === 'logout' || op === 'lock') {
       await auth.clear('session')
-      if (op === 'logout') await auth.clear('pin')
-      return send({ ok: true, exit: !!(await getChatGPTUser()) })
+      if (op === 'logout') {
+        await auth.clear('pin')
+        await auth.clear('face')
+      }
+      return send({ ok: true, exit: op === 'logout' && !!(await getChatGPTUser()) })
     }
     if (op === 'keyBegin') return send(await keys.begin())
     const startup = op === 'entry'
@@ -62,8 +66,13 @@ export async function POST(request: Request) {
             : await keys.login(input.ticket, input.response)
       actor = { key, owner: false }
       login = true
-    } else if (startup && !actor) {
-      return send({ screen: 'login', pin: !!(await auth.grant('pin')) })
+    } else if (startup) {
+      const quick = await auth.devices()
+      if (!actor || quick.pin || quick.face) {
+        // First open, refresh and a pre-upgrade session must all use the device lock.
+        if (actor) await auth.clear('session')
+        return send({ screen: 'login', ...quick })
+      }
     }
     if (!actor) return problem('Снова войдите в Staff Boom', 401)
     const row = await db
@@ -117,22 +126,58 @@ export async function POST(request: Request) {
         saved.every((x) => x.meta.changes === 1),
         'Данные изменились. Повторите попытку.',
       )
-      await auth.start(actor.key)
-      return send({ ...session(data, actor), created: true })
+      return send({ ...session(data, actor), created: true, ...(await auth.start(actor.key)) })
     }
     if (!profile) return problem('Профиль недоступен', 401)
-    if (login) await auth.start(actor.key, legacy || op === 'login')
-    if (startup || login) return send(session(data, actor))
+    if (login)
+      return send({
+        ...session(data, actor),
+        ...(await auth.start(
+          actor.key,
+          legacy || op === 'login',
+          op === 'keyLogin' ? input.response.id : undefined,
+        )),
+      })
+    if (startup) return send(session(data, actor))
+    if (op === 'confirmPassword' || op === 'deleteAccount') {
+      check(input.account === profile.id, 'Можно изменить только свой профиль')
+      if (op === 'deleteAccount') check(input.confirm === true, 'Подтвердите удаление аккаунта')
+      await auth.confirmPassword(actor.key, input.password)
+      if (op === 'confirmPassword') return send(await auth.start(actor.key))
+      check(row, 'Не удалось найти профиль')
+      eraseProfile(data, actor, profile.id)
+      data.db.revision = row.revision + 1
+      // The three credential deletes run under the same optimistic version
+      // guard as the team update. D1 rolls back the entire batch on failure.
+      const commands = ['staff_grant', 'staff_passkey', 'staff_login'].map((table) =>
+        db
+          .prepare(
+            'DELETE FROM ' +
+              table +
+              ' WHERE actor=? AND EXISTS (SELECT 1 FROM workspace WHERE id=1 AND revision=?)',
+          )
+          .bind(actor.key, row.revision),
+      )
+      commands.push(
+        db
+          .prepare('UPDATE workspace SET revision=?, payload=? WHERE id=1 AND revision=?')
+          .bind(data.db.revision, JSON.stringify(data), row.revision),
+      )
+      const deleted = await db.batch(commands)
+      check(deleted[3].meta.changes === 1, 'Данные обновились. Повторите удаление.')
+      auth.forget()
+      return send({ deleted: true })
+    }
     if (op === 'security') {
       const saved = await db
         .prepare('SELECT COUNT(*) AS n FROM staff_passkey WHERE actor=?')
         .bind(actor.key)
         .first<number>('n')
-      return send({ keys: saved || 0, pin: (await auth.grant('pin'))?.actor === actor.key })
+      return send({ keys: saved || 0, ...(await auth.devices(actor.key)), fresh: await auth.isFresh() })
     }
     if (op === 'setPin') {
       await auth.setPin(input.pin)
-      return send({ ok: true })
+      return send({ ok: true, unlockKey: await auth.arm() })
     }
     if (op === 'removePin') {
       await auth.clear('pin')
@@ -142,11 +187,16 @@ export async function POST(request: Request) {
       return send(await keys.begin({ key: actor.key, id: profile.id, name: profile.name }))
     if (op === 'addKeyFinish') {
       await keys.save(input.ticket, input.response)
-      return send({ ok: true })
+      return send({ ok: true, unlockKey: await auth.arm() })
     }
     if (op === 'removeKeys') {
       await auth.requireFresh()
-      await db.prepare('DELETE FROM staff_passkey WHERE actor=?').bind(actor.key).run()
+      await db.batch([
+        db.prepare('DELETE FROM staff_passkey WHERE actor=?').bind(actor.key),
+        db
+          .prepare("DELETE FROM staff_grant WHERE kind IN ('face','enrollKey') AND actor=?")
+          .bind(actor.key),
+      ])
       return send({ ok: true })
     }
     if (op === 'state') {

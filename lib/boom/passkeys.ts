@@ -74,10 +74,14 @@ export function passkeys(db: D1Database, auth: Access, request: Request) {
     )
     check(result?.verified && result.registrationInfo, 'Устройство не подтвердило создание ключа')
     const { id, publicKey, counter } = result.registrationInfo.credential
-    await db
-      .prepare('INSERT INTO staff_passkey(id,actor,pubkey,counter) VALUES(?,?,?,?)')
-      .bind(id, actor, btoa(String.fromCharCode(...publicKey)), counter)
+    const saved = await db
+      .prepare(
+        'INSERT INTO staff_passkey(id,actor,pubkey,counter) SELECT ?,actor,?,? FROM staff_login WHERE actor=?',
+      )
+      .bind(id, btoa(String.fromCharCode(...publicKey)), counter, actor)
       .run()
+    check(saved.meta.changes, 'Профиль недоступен')
+    await auth.rememberKey(actor, id)
   }
   async function login(ticket: string, response: AuthenticationResponseJSON) {
     const expectedChallenge = await take(ticket)

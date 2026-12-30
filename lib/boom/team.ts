@@ -1,4 +1,5 @@
 import { type DB, type Account, baseBranches, member, check, uid, notify } from './model'
+import { displayName } from './account'
 import { applyCommand, type Command } from './actions'
 import { project, isValidInvite } from './projection'
 
@@ -42,14 +43,7 @@ export function enroll(
   const d = data.db
   check(!data.links[actor.key], 'Аккаунт уже связан с командой')
   check(input.consent === true, 'Подтвердите участие в пилоте')
-  check(
-    typeof input.name === 'string' &&
-      input.name.trim().length >= 2 &&
-      input.name.length <= 40 &&
-      !/[\x00-\x1f]/.test(input.name),
-    'Укажите имя или псевдоним от 2 до 40 символов',
-  )
-  const name = input.name.trim()
+  const name = displayName(input.name)
   let p: Account
   if (actor.owner) {
     check(!d.users.some((u) => u.job === 11), 'Владелец уже зарегистрирован')
@@ -65,7 +59,7 @@ export function enroll(
     )
     p = member(uid(), name, invite.job, invite.b)
     invite.used = true
-    if (invite.issuer) notify(d, [invite.issuer], name + ' · присоединился к команде')
+    if (invite.issuer) notify(d, [invite.issuer], name + ' · присоединился к команде', undefined, p.id)
   }
   data.links[actor.key] = p.id
   d.users.push(p)

@@ -1,6 +1,7 @@
 'use client'
+import { Unlock } from './unlock'
 import { InstallHelp } from './install'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { Eye, EyeOff, Languages, Fingerprint, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react'
 import {
   startAuthentication,
@@ -8,7 +9,7 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 import { App } from './staff'
-import { api, LoginRequired, reason, type Session } from './online'
+import { api, LoginRequired, reason, forgetView, type Session, type Device } from './online'
 
 type Screen = 'loading' | 'login' | 'pin' | 'register' | 'owner' | 'link' | 'retry' | 'unlinked'
 type Initial = Session & { screen?: Screen; pin?: boolean }
@@ -18,9 +19,11 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
   const [kk, language] = useState(false),
     [warn, fail] = useState(''),
     [saving, pending] = useState(false)
+  const [face, hasFace] = useState(false)
   const [pin, hasPin] = useState(false),
     [passkeys, supports] = useState(false),
     [visible, show] = useState(false)
+  const [deleted, confirmed] = useState(false)
   const ran = useRef(false)
   const t = (a: string, b: string) => (kk ? b : a)
   const legacy = step === 'owner' || step === 'link'
@@ -41,7 +44,8 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
       })
       if (res.screen) {
         hasPin(!!res.pin)
-        go(res.screen === 'login' && res.pin ? 'pin' : res.screen)
+        hasFace(!!res.face)
+        go(res.screen === 'login' && (res.pin || res.face) ? 'pin' : res.screen)
         return
       }
       history.replaceState(null, '', '/')
@@ -54,6 +58,10 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
   useEffect(() => {
     if (ran.current) return
     ran.current = true
+    if (new URLSearchParams(location.search).get('deleted') === '1') {
+      confirmed(true)
+      history.replaceState(null, '', '/')
+    }
     try {
       language(sessionStorage.getItem('lang') === 'kk')
     } catch {}
@@ -118,7 +126,61 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
       pending(false)
     }
   }
-  if (who) return <App online={who} exit={exit} />
+  const armed = !!(who?.pin || who?.face)
+  useLayoutEffect(() => {
+    if (!who || !armed) {
+      document.documentElement.removeAttribute('data-private')
+      return
+    }
+    let locked = false
+    const lock = () => {
+      if (locked) return
+      locked = true
+      // Cover the app before iOS takes its task-switcher snapshot. No network needed.
+      document.documentElement.setAttribute('data-private', 'yes')
+      forgetView()
+      fail('')
+      pending(false)
+      show(false)
+      hasPin(!!who.pin)
+      hasFace(!!who.face)
+      try {
+        language(sessionStorage.getItem('lang') === 'kk')
+      } catch {}
+      go('pin')
+      set(undefined)
+    }
+    const hide = () => {
+      if (document.hidden) lock()
+    }
+    window.addEventListener('pagehide', lock)
+    document.addEventListener('visibilitychange', hide)
+    hide()
+    return () => {
+      window.removeEventListener('pagehide', lock)
+      document.removeEventListener('visibilitychange', hide)
+    }
+  }, [who, armed])
+  function device(d: Device) {
+    set((prev) =>
+      !prev || (!!prev.face === d.face && !!prev.pin === d.pin)
+        ? prev
+        : { ...prev, face: d.face, pin: d.pin },
+    )
+  }
+  if (who) return <App online={who} exit={exit} device={device} />
+  if (isPin)
+    return (
+      <Unlock
+        pin={pin}
+        face={face && passkeys}
+        busy={saving}
+        error={warn}
+        kk={kk}
+        submit={enter}
+        other={() => change('login')}
+      />
+    )
   return (
     <main className="gate">
       <article className="access">
@@ -148,6 +210,11 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               {kk ? 'Русский' : 'Қазақша'}
             </button>
           </div>
+          {deleted && step === 'login' && (
+            <div className="note good" role="status">
+              {t('Аккаунт Staff Boom удалён.', 'Staff Boom аккаунты жойылды.')}
+            </div>
+          )}
           {step === 'loading' ? (
             <div className="empty">
               <LoaderCircle size={21} />
@@ -180,7 +247,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
             </>
           ) : (
             <>
-              {!legacy && !isPin && (
+              {!legacy && (
                 <div className="segment">
                   <button
                     className={newAccount ? '' : 'selected'}
@@ -209,9 +276,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                         ? t('Привяжи номер', 'Нөмірді қосу')
                         : newAccount
                           ? t('Войти по приглашению', 'Шақырумен кіру')
-                          : isPin
-                            ? t('Введи PIN', 'PIN енгіз')
-                            : t('Мои смены', 'Менің ауысымдарым')}
+                          : t('Мои смены', 'Менің ауысымдарым')}
                   </h1>
                   <p>
                     {legacy
@@ -224,9 +289,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                             'Вставь код от руководителя. Он определит филиал и должность.',
                             'Басшының кодын енгіз. Ол филиал мен лауазымды анықтайды.',
                           )
-                        : isPin
-                          ? t('Шесть цифр для этого устройства', 'Осы құрылғыға арналған алты сан')
-                          : t('График, замены и чаты команды', 'Кесте, ауысымдар және топ чаттары')}
+                        : t('График, замены и чаты команды', 'Кесте, ауысымдар және топ чаттары')}
                   </p>
                 </div>
                 {!newAccount && <img src="/art/cup.webp" alt="" />}
@@ -239,94 +302,75 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                   void enter(new FormData(e.currentTarget))
                 }}
               >
-                {isPin ? (
+                {step === 'register' && (
                   <label className="form">
-                    {t('Быстрый PIN', 'Жылдам PIN')}
+                    {t('Код приглашения', 'Шақыру коды')}
                     <input
-                      className="pinField"
+                      name="code"
                       required
-                      name="pin"
-                      type="password"
-                      inputMode="numeric"
+                      maxLength={64}
                       autoComplete="off"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      placeholder="••••••"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      placeholder={t('Код от руководителя', 'Басшының коды')}
                     />
                   </label>
-                ) : (
-                  <>
-                    {step === 'register' && (
-                      <label className="form">
-                        {t('Код приглашения', 'Шақыру коды')}
-                        <input
-                          name="code"
-                          required
-                          maxLength={64}
-                          autoComplete="off"
-                          autoCapitalize="characters"
-                          spellCheck={false}
-                          placeholder={t('Код от руководителя', 'Басшының коды')}
-                        />
-                      </label>
-                    )}
-                    {newAccount && step !== 'link' && (
-                      <label className="form">
-                        {t('Имя для команды', 'Топтағы атың')}
-                        <input
-                          name="name"
-                          required
-                          minLength={2}
-                          maxLength={40}
-                          autoComplete="nickname"
-                          placeholder={t('Имя или псевдоним', 'Атың немесе бүркеншік ат')}
-                        />
-                      </label>
-                    )}
-                    <label className="form">
-                      {t('Номер телефона', 'Телефон нөмірі')}
-                      <input
-                        name="phone"
-                        type="tel"
-                        required
-                        maxLength={32}
-                        inputMode="tel"
-                        autoComplete="username"
-                        placeholder="+7 700 000 00 00"
-                      />
-                    </label>
-                    <div className="form">
-                      <label htmlFor="staffPassword">{t('Пароль', 'Құпиясөз')}</label>
-                      <div className="passwordBox">
-                        <input
-                          id="staffPassword"
-                          required
-                          name="password"
-                          type={visible ? 'text' : 'password'}
-                          minLength={newAccount ? 12 : 1}
-                          maxLength={128}
-                          autoComplete={newAccount ? 'new-password' : 'current-password'}
-                          placeholder={
-                            newAccount
-                              ? t('От 12 символов', 'Кемінде 12 таңба')
-                              : t('Введи пароль', 'Құпиясөзді енгіз')
-                          }
-                        />
-                        <button
-                          type="button"
-                          aria-label={
-                            visible
-                              ? t('Скрыть пароль', 'Құпиясөзді жасыру')
-                              : t('Показать пароль', 'Құпиясөзді көрсету')
-                          }
-                          onClick={() => show(!visible)}
-                        >
-                          {visible ? <EyeOff size={20} /> : <Eye size={20} />}
-                        </button>
-                      </div>
-                    </div>
-                  </>
                 )}
+                {newAccount && step !== 'link' && (
+                  <label className="form">
+                    {t('Имя для команды', 'Топтағы атың')}
+                    <input
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={40}
+                      autoComplete="nickname"
+                      placeholder={t('Имя или псевдоним', 'Атың немесе бүркеншік ат')}
+                    />
+                  </label>
+                )}
+                <label className="form">
+                  {t('Номер телефона', 'Телефон нөмірі')}
+                  <input
+                    name="phone"
+                    type="tel"
+                    required
+                    maxLength={32}
+                    inputMode="tel"
+                    autoComplete="username"
+                    placeholder="+7 700 000 00 00"
+                  />
+                </label>
+                <div className="form">
+                  <label htmlFor="staffPassword">{t('Пароль', 'Құпиясөз')}</label>
+                  <div className="passwordBox">
+                    <input
+                      id="staffPassword"
+                      required
+                      name="password"
+                      type={visible ? 'text' : 'password'}
+                      minLength={newAccount ? 12 : 1}
+                      maxLength={128}
+                      autoComplete={newAccount ? 'new-password' : 'current-password'}
+                      placeholder={
+                        newAccount
+                          ? t('От 12 символов', 'Кемінде 12 таңба')
+                          : t('Введи пароль', 'Құпиясөзді енгіз')
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        visible
+                          ? t('Скрыть пароль', 'Құпиясөзді жасыру')
+                          : t('Показать пароль', 'Құпиясөзді көрсету')
+                      }
+                      onClick={() => show(!visible)}
+                    >
+                      {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </button>
+                  </div>
+                </div>
                 {newAccount && (
                   <>
                     <p>
@@ -367,7 +411,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                   {t('Face ID или ключ доступа', 'Face ID немесе кіру кілті')}
                 </button>
               )}
-              {isPin || legacy ? (
+              {legacy ? (
                 <button className="link" disabled={saving} onClick={() => change('login')}>
                   {t('К входу по паролю', 'Құпиясөзбен кіру')}
                 </button>
@@ -399,7 +443,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               {warn}
             </div>
           )}
-          {(step === 'login' || step === 'pin') && <InstallHelp kk={kk} />}
+          {step === 'login' && <InstallHelp kk={kk} />}
           <details className="privacy">
             <summary>{t('Какие данные сохраняются', 'Қандай деректер сақталады')}</summary>
             <p>
@@ -416,8 +460,8 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
             </p>
             <p>
               {t(
-                'Для владельца и прежних профилей сохраняется связь с аккаунтом ChatGPT. С запросом об удалении данных обратись к организатору пилота.',
-                'Иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Деректерді жою үшін ұйымдастырушыға хабарлас.',
+                'Для владельца и прежних профилей сохраняется связь с аккаунтом ChatGPT. Удалить свой аккаунт можно в разделе «Профиль».',
+                'Иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Аккаунтты «Профиль» бөлімінде жоюға болады.',
               )}
             </p>
           </details>

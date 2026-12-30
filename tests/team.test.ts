@@ -50,7 +50,12 @@ test('Floor admin schedules a worker, receiving department approves', () => {
   invite(other, outsider, 7, 12)
   assert.throws(() => change(d, waiter, { kind: 'invite', b: 3, job: 0 }))
   const ref = change(d, lead, {
-    kind: 'vacancy', b: 3, job: 0, day: '2030-01-15', memo: '', urgent: false,
+    kind: 'vacancy',
+    b: 3,
+    job: 0,
+    day: '2030-01-15',
+    memo: '',
+    urgent: false,
   })
   change(d, waiter, { kind: 'apply', ref })
   change(d, lead, { kind: 'select', ref, candidate: w.id })
@@ -58,4 +63,73 @@ test('Floor admin schedules a worker, receiving department approves', () => {
   change(d, lead, { kind: 'decide', ref, ok: true })
   assert.equal(d.db.shifts[0].uid, w.id)
   assert.equal(d.db.requests[0].state, 'approved')
+})
+
+import { eraseProfile } from '../lib/boom/account'
+import { arrival, shiftTime, guestTime, validateWeek, standardWeek } from '../lib/boom/hours'
+test('Opening, arrival and closing times depend on the Almaty work date', () => {
+  const d = emptyTeam().db
+  const z = (id: number) => d.branches[id - 1]
+  assert.equal(guestTime(z(3), '2027-01-11', false), '10:00 – 00:00')
+  assert.equal(shiftTime(z(3), '2027-01-11', false), '09:30 – 00:00')
+  for (const id of [9, 10]) {
+    assert.equal(shiftTime(z(id), '2027-01-08', false), '07:30 – 23:00')
+    assert.equal(shiftTime(z(id), '2027-01-09', false), '08:30 – 00:00')
+  }
+  assert.equal(shiftTime(z(13), '2027-01-08', false), '09:30 – 00:00')
+  assert.equal(shiftTime(z(13), '2027-01-10', false), '09:30 – 23:00')
+  assert.equal(shiftTime(z(20), '2027-01-09', false), '08:30 – 01:00')
+  assert.equal(shiftTime(z(18), '2027-01-09', false), 'Время уточняется')
+  assert.equal(arrival('08:15'), '07:45')
+  assert.throws(() => validateWeek(Array(7).fill({ opens: '08:00', closes: '35:00' })))
+})
+test('Only the owner or a manager of the selected branch may confirm hours', () => {
+  const d = emptyTeam()
+  enroll(d, owner, profile)
+  const add = (a: typeof owner, b: typeof owner, job: number) =>
+    enroll(d, b, { ...profile, code: change(d, a, { kind: 'invite', b: 3, job }) })
+  add(owner, manager, 10)
+  add(manager, lead, 7)
+  const week = standardWeek(3)!
+  week[0] = { opens: '09:15', closes: '22:15' }
+  assert.throws(() => change(d, lead, { kind: 'branchHours', b: 3, week }))
+  assert.throws(() => change(d, manager, { kind: 'branchHours', b: 12, week }))
+  change(d, manager, { kind: 'branchHours', b: 3, week })
+  assert.equal(shiftTime(d.db.branches[2], '2027-01-11', false), '08:45 – 22:15')
+  assert.equal(shiftTime(d.db.branches[2], '2027-01-12', false), '09:30 – 00:00')
+})
+test('Removing a member clears private data, reopens a pending shift and keeps the rest of the team', () => {
+  const d = emptyTeam()
+  const own = enroll(d, owner, profile)
+  const add = (a: typeof owner, b: typeof owner, job: number, name: string) =>
+    enroll(d, b, { name, consent: true, code: change(d, a, { kind: 'invite', b: 3, job }) })
+  add(owner, manager, 10, 'Руководитель')
+  const admin = add(manager, lead, 7, 'Администратор')
+  const worker = add(lead, waiter, 0, 'Стажёр')
+  const ref = change(d, lead, {
+    kind: 'vacancy',
+    b: 3,
+    job: 0,
+    day: '2030-01-18',
+    memo: '',
+    urgent: false,
+  })
+  change(d, waiter, { kind: 'apply', ref })
+  change(d, lead, { kind: 'select', ref, candidate: worker.id })
+  change(d, waiter, { kind: 'chat', to: admin.id, body: 'Сообщение на удаление' })
+  const update = { kind: 'profile' as const, bio: '', skills: '', langs: '' }
+  assert.throws(() => change(d, waiter, { ...update, name: ' ' }))
+  change(d, waiter, { ...update, name: '  Участник  ' })
+  assert.equal(worker.name, 'Участник')
+  assert.throws(() => eraseProfile(d, waiter, own.id))
+  eraseProfile(d, waiter, worker.id)
+  assert.equal(d.db.requests[0].state, 'open')
+  assert.equal(d.db.requests[0].chosen, '')
+  for (const value of [worker.id, waiter.key, 'Стажёр', 'Участник', 'Сообщение на удаление'])
+    assert(!JSON.stringify(d).includes(value))
+  assert.equal(d.db.users.length, 3)
+  eraseProfile(d, owner, own.id)
+  assert.equal(d.db.users.length, 2)
+  assert.throws(() => enroll(d, outsider, profile))
+  assert.equal(enroll(d, owner, profile).job, 11)
 })

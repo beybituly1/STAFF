@@ -1,4 +1,6 @@
 // Both clients use these actions. The server always resolves the actor from its session.
+import { validateWeek, type DayHours } from './hours'
+import { rename } from './account'
 import {
   type DB,
   type Account,
@@ -25,6 +27,7 @@ import {
 } from './model'
 
 export type Command =
+  | { kind: 'branchHours'; b: number; week: DayHours[] }
   | { kind: 'ready'; on: boolean }
   | { kind: 'favorite'; b: number }
   | { kind: 'wish'; day: string; value: string }
@@ -37,7 +40,7 @@ export type Command =
   | { kind: 'invite'; b: number; job: number }
   | { kind: 'revoke'; code: string }
   | { kind: 'review'; target: string; rate: number; body: string }
-  | { kind: 'profile'; bio: string; langs: string; skills: string }
+  | { kind: 'profile'; name?: string; bio: string; langs: string; skills: string }
   | { kind: 'read'; index?: number }
   | { kind: 'chat'; to: string; body: string; ref?: string }
   | { kind: 'sites'; manager: string; sites: number[] }
@@ -120,6 +123,29 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
     return d.drafts[key]
   }
   switch (c.kind) {
+    case 'branchHours': {
+      const site = point(c.b)
+      check(
+        [10, 11].includes(p.job) && p.sites.includes(site),
+        'Изменять часы может управляющий своей точки или владелец',
+      )
+      const z = d.branches[site - 1]
+      z.week = validateWeek(c.week)
+      notify(
+        d,
+        d.users
+          .filter(
+            (u) =>
+              u.active &&
+              u.id !== p.id &&
+              (u.sites.includes(site) ||
+                d.shifts.some((q) => q.uid === u.id && q.b === site && q.day >= today)),
+          )
+          .map((u) => u.id),
+        'Часы работы изменились · ' + z.name + '. Проверьте время смен.',
+      )
+      break
+    }
     case 'ready':
       p.ready = flag(c.on)
       break
@@ -167,7 +193,7 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
       check(r.state === 'open' && r.applicants.includes(id), 'Отклик уже нельзя отозвать')
       r.applicants = r.applicants.filter((i) => i !== id)
       delete d.votes['swap:' + r.id + ':' + id]
-      notify(d, [r.by], p.name + ' · отклик отозван', r.id)
+      notify(d, [r.by], p.name + ' · отклик отозван', r.id, p.id)
       break
     }
     case 'decide':
@@ -200,10 +226,12 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
       )
       check(Number.isInteger(c.rate) && c.rate >= 1 && c.rate <= 5, 'Поставьте оценку от 1 до 5')
       d.reviews.unshift({ target: c.target, by: id, rate: c.rate, body: clean(c.body, 420, true) })
-      if (d.users.some((u) => u.id === c.target)) notify(d, [c.target], 'Новый отзыв · ' + p.name)
+      if (d.users.some((u) => u.id === c.target))
+        notify(d, [c.target], 'Новый отзыв · ' + p.name, undefined, p.id)
       break
     }
     case 'profile':
+      if (c.name !== undefined) rename(d, p, c.name)
       p.bio = clean(c.bio, 120)
       p.langs = clean(c.langs, 120)
       p.skills = clean(c.skills, 120)
@@ -238,6 +266,7 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
           : [c.to],
         p.name + ' · ' + body.slice(0, 75),
         'chat~' + (groupChat ? c.to : id),
+        p.id,
       )
       break
     }
@@ -296,6 +325,8 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
         d,
         d.users.filter((q) => canManage(q, rows[0])).map((u) => u.id),
         p.name + ' · ' + (c.ok ? 'Согласовано' : answer),
+        undefined,
+        p.id,
       )
       break
     }

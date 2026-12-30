@@ -1825,3 +1825,229 @@ input.pinField[type='password'] {
 .authStack .phoneInstall {
   margin-bottom: -7px;
 }
+html[data-private] body {
+  visibility: hidden;
+}
+html[data-private] {
+  background: var(--bean);
+}
+.lockScreen {
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background: radial-gradient(at 50% 0%, #f7e8d6 0, #fcf8f3 60%);
+  touch-action: manipulation;
+}
+.lockScreen section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 350px);
+  gap: clamp(12px, 2.6dvh, 25px);
+}
+.lockScreen h1 {
+  font-size: clamp(24px, 4dvh, 32px);
+}
+.lockBrand {
+  margin-bottom: clamp(4px, 3.5dvh, 36px);
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+}
+.lockBrand img {
+  border-radius: 13px;
+}
+.lockDots {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.lockDots i {
+  border: 1.5px solid #b38b72;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transition: background-color 0.1s;
+}
+.lockDots i.filled {
+  background: #b55523;
+  border-color: #b55523;
+}
+.lockStatus {
+  font-size: 14px;
+  text-align: center;
+  min-height: 20px;
+  color: var(--hint);
+}
+.lockStatus.wrong {
+  color: #a13221;
+}
+.digits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(8px, 1.6dvh, 16px) clamp(18px, 7vw, 34px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.digits button {
+  width: clamp(58px, min(19vw, 9.3dvh), 77px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  font-size: 28px;
+  display: grid;
+  place-items: center;
+  font-weight: 550;
+  box-shadow: 0 1px 6px #53251310;
+  border: 1px solid #eadccd;
+}
+.digits button.padIcon {
+  color: var(--car);
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.digits button:active {
+  background: var(--peach);
+}
+.lockScreen .link {
+  min-height: 48px;
+  font-size: 15px;
+}
+.setupQuick {
+  padding: 13px 16px;
+  border-radius: 17px;
+  color: var(--bean);
+  flex-shrink: 0;
+}
+.setupQuick small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 450;
+}
+.deleteBox p {
+  color: #695045;
+}
+.deleteBox .btn {
+  background: #a63729;
+}
+.deleteLink {
+  min-height: 48px;
+  flex-shrink: 0;
+}
+.branchPictures {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.interior {
+  border-radius: 21px;
+  overflow: hidden;
+  position: relative;
+  background: var(--peach);
+  aspect-ratio: 1.68;
+}
+.interior img {
+  width: 100%;
+  height: 100%;
+}
+.interior span {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  border-radius: 40px;
+  padding: 6px 11px;
+  background: #23160fe0;
+  color: white;
+  font-size: 12px;
+  gap: 7px;
+}
+.strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+.strip button {
+  flex: 0 0 68px;
+  height: 51px;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 2px;
+  border: 2px solid transparent;
+}
+.strip button[aria-pressed='true'] {
+  border-color: var(--car);
+}
+.strip img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+.hoursCard,
+.branchPictures,
+.view-branches .panel,
+.view-security section,
+.view-security form {
+  flex-shrink: 0;
+}
+.hoursCard .staffTime b,
+.branchInfo,
+.hoursCard .scheduleSource {
+  color: var(--car);
+}
+.hoursCard .meta {
+  gap: 6px;
+}
+.hoursCard .scheduleSource {
+  font-size: 13px;
+}
+.hoursCard summary {
+  font-weight: 600;
+  color: var(--bean);
+  font-size: 15px;
+}
+.hoursCard form {
+  gap: 6px;
+}
+.weekLine {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: clamp(12px, 3.4vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.weekLine span {
+  text-align: right;
+}
+.weekLine.now {
+  color: var(--car);
+  font-weight: 650;
+}
+.weekLine.inputs {
+  padding: 0;
+  border: none;
+}
+.weekLine.inputs input[type='time'] {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px;
+  min-height: 42px;
+  text-align: center;
+  -webkit-appearance: none;
+}
+.branchInfo {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 5px;
+}
+.megaMini {
+  width: 73px;
+  height: 73px;
+  float: left;
+  border-radius: 14px;
+  margin: 0 12px 4px 0;
+}

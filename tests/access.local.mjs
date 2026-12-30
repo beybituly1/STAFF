@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto'
 const base = 'http://127.0.0.1:4191'
 function browser() {
   const jar = new Map()
+  let view = ''
   return async (op, params = {}, expect = 200) => {
+    if (op === 'background') {
+      view = ''
+      return
+    }
     const bootstrap = op === 'test-owner'
     const res = await fetch(base + (bootstrap ? '/signin-with-chatgpt?return_to=%2F' : '/api/team'), {
       redirect: 'manual',
@@ -13,6 +18,7 @@ function browser() {
         'Content-Type': 'application/json',
         'X-Staff-Client': 'mobile-v1',
         Origin: base,
+        ...(view ? { 'X-Staff-View': view } : {}),
         cookie: [...jar].map(([k, v]) => k + '=' + v).join('; '),
       },
       body: bootstrap ? undefined : JSON.stringify({ op, ...params }),
@@ -27,6 +33,7 @@ function browser() {
       return
     }
     const json = await res.json()
+    if (typeof json.unlockKey === 'string') view = json.unlockKey
     assert.equal(res.status, expect, op + ' ' + (json.error || 'unexpected status') + ' ' + res.status)
     return json
   }
@@ -71,6 +78,15 @@ assert.equal((await phone('state')).id, manager.id)
 console.log('OK — registration, single use, duplicate phone rolls back invite and role')
 const pin = '426819'
 await phone('setPin', { pin })
+assert.equal((await phone('security')).pin, true)
+await phone('background')
+await phone('state', {}, 401)
+assert.equal((await phone('entry')).pin, true)
+assert.equal((await phone('unlock', { pin })).id, manager.id)
+assert.equal((await phone('security')).fresh, false)
+await phone('confirmPassword', { account: manager.id, password: 'wrong' }, 400)
+await phone('confirmPassword', { account: manager.id, password: form.password })
+assert.equal((await phone('security')).fresh, true)
 await phone('lock')
 await phone('state', {}, 401)
 assert.equal((await phone('entry')).pin, true)
@@ -93,3 +109,32 @@ assert.equal(key.options.userVerification, 'required')
 await other('logout')
 await other('state', {}, 401)
 console.log('OK — password from another browser, WebAuthn options and logout')
+
+await phone('login', password)
+await phone('setPin', { pin })
+await other('login', password)
+const me = await other('state')
+const renamed = await other('action', {
+  account: me.id,
+  revision: me.db.revision,
+  command: { kind: 'profile', name: 'Айдана', bio: '', langs: '', skills: '' },
+})
+assert.equal(renamed.db.users.find((u) => u.id === me.id).name, 'Айдана')
+assert.equal((await owner('state')).db.users.find((u) => u.id === me.id).name, 'Айдана')
+const deletion = { account: me.id, password: form.password, confirm: true }
+await other('deleteAccount', { ...deletion, account: state.id }, 400)
+await other('deleteAccount', { ...deletion, confirm: false }, 400)
+await other('deleteAccount', { ...deletion, password: 'no' }, 400)
+assert.equal((await phone('state')).id, me.id)
+assert.equal((await other('deleteAccount', deletion)).deleted, true)
+await phone('state', {}, 401)
+await phone('unlock', { pin }, 400)
+await other('login', password, 400)
+const keep = await owner('state')
+assert(!keep.db.users.some((u) => u.id === me.id))
+assert.equal(keep.id, state.id)
+const again = await phone('register', { ...form, code: next })
+assert.notEqual(again.id, me.id)
+console.log(
+  'OK — lock on resume, password confirmation, rename, self-deletion, device revocation and new registration',
+)

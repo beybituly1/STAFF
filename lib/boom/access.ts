@@ -97,39 +97,89 @@ export function credentials(db: D1Database, secret: string, request: Request) {
   }
   async function current(): Promise<Actor | null> {
     const row = await grant('session')
-    return row ? { key: row.actor, owner: false } : null
+    if (!row) return null
+    const required = row.proof.split(':')[1]
+    if (required) {
+      const view = request.headers.get('x-staff-view')
+      if (!view || view.length !== 64 || (await digest(view)) !== required) return null
+    }
+    return { key: row.actor, owner: false }
   }
   async function clear(kind: string) {
     const key = await tokenKey(kind)
     if (key) await db.prepare('DELETE FROM staff_grant WHERE digest=? AND kind=?').bind(key, kind).run()
     cookie(kind, '', 0)
   }
-  async function issue(kind: 'session' | 'pin', who: string, proof: string, ttl: number) {
+  async function issue(kind: 'session' | 'pin' | 'face', who: string, proof: string, ttl: number) {
     const token = random(),
       key = await digest(token)
     const old = await tokenKey(kind)
-    await db.batch([
+    const issued = await db.batch([
       db
         .prepare('DELETE FROM staff_grant WHERE (digest=? AND kind=?) OR expires<=?')
         .bind(old, kind, Date.now()),
       db
-        .prepare('INSERT INTO staff_grant(digest,actor,kind,expires,proof) VALUES(?,?,?,?,?)')
-        .bind(key, who, kind, Date.now() + ttl, proof),
+        .prepare(
+          'INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,?,?,? FROM staff_login WHERE actor=?',
+        )
+        .bind(key, kind, Date.now() + ttl, proof, who),
     ])
+    check(issued[1].meta.changes, 'Профиль недоступен')
     cookie(kind, token, ttl / 1000)
   }
-  async function start(who: string, fresh = true) {
-    const pin = await grant('pin')
-    if (pin && pin.actor !== who) await clear('pin')
-    await issue('session', who, fresh ? 'fresh' : 'quick', 12 * hour)
+  async function devices(who?: string) {
+    const [p, f] = await Promise.all([grant('pin'), grant('face')])
+    const pin = !!p && (!who || p.actor === who)
+    const face =
+      !!f &&
+      (!who || f.actor === who) &&
+      !!(await db
+        .prepare('SELECT 1 FROM staff_passkey WHERE actor=? AND id=?')
+        .bind(f.actor, f.proof)
+        .first())
+    return { pin, face }
+  }
+  async function rememberKey(who: string, id: string) {
+    await issue('face', who, id, 60 * 24 * hour)
+  }
+  async function start(who: string, fresh = true, credential?: string) {
+    if (credential) await rememberKey(who, credential)
+    const device = await devices(who)
+    if (!device.pin && read('pin')) await clear('pin')
+    if (!credential && !device.face && read('face')) await clear('face')
+    // A quick session requires both the HttpOnly cookie and an in-memory secret.
+    // Closing or backgrounding the app discards the latter, even without a network.
+    const unlockKey = device.pin || device.face || credential ? random() : ''
+    await issue(
+      'session',
+      who,
+      (fresh ? 'fresh' : 'quick') + (unlockKey ? ':' + (await digest(unlockKey)) : ''),
+      12 * hour,
+    )
+    return { ...device, face: !!credential || device.face, unlockKey }
+  }
+  async function arm() {
+    const key = await tokenKey('session')
+    const unlockKey = random()
+    const ok = await db
+      .prepare(
+        "UPDATE staff_grant SET proof='fresh:' || ? WHERE digest=? AND kind='session' AND expires>?",
+      )
+      .bind(await digest(unlockKey), key, Date.now())
+      .run()
+    check(ok.meta.changes, 'Войдите заново')
+    return unlockKey
+  }
+  async function isFresh() {
+    const s = await grant('session')
+    return (
+      !!s && s.proof.split(':')[0] === 'fresh' && s.expires > Date.now() + 12 * hour - 10 * 60 * 1000
+    )
   }
   async function requireFresh() {
-    const s = await grant('session')
-    check(
-      s && s.proof === 'fresh' && s.expires > Date.now() + 12 * hour - 10 * 60 * 1000,
-      'Чтобы настроить быстрый вход, войдите заново с паролем.',
-    )
-    return s.actor
+    const actor = await current()
+    check(actor && (await isFresh()), 'Для настройки подтвердите пароль в разделе «Быстрый вход».')
+    return actor.key
   }
   async function limit(label: string, max: number) {
     const now = Date.now()
@@ -167,8 +217,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     const mac = await sign('password:' + index + ':' + (await derive(password, salt)))
     return { index, verifier: salt + '.' + mac }
   }
-  async function passwordLogin(phone: unknown, password: unknown) {
-    const index = await phoneId(phone)
+  async function compareLogin(index: string, password: unknown) {
     const bad = 'Неверный номер или пароль'
     check(typeof password === 'string' && password.length <= 128, bad)
     await byAddress('login')
@@ -185,6 +234,18 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .bind(await sign('limit:login:' + index))
       .run()
     return record.actor
+  }
+  async function passwordLogin(phone: unknown, password: unknown) {
+    return compareLogin(await phoneId(phone), password)
+  }
+  async function confirmPassword(who: string, password: unknown) {
+    const index = await db
+      .prepare('SELECT phone FROM staff_login WHERE actor=?')
+      .bind(who)
+      .first<string>('phone')
+    check(index && typeof password === 'string' && password.length > 0, 'Введите ваш пароль Staff Boom')
+    const verified = await compareLogin(index, password)
+    check(verified === who, 'Проверьте пароль')
   }
   async function setPin(pin: unknown) {
     const actor = await requireFresh()
@@ -239,6 +300,14 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     grant,
     clear,
     start,
+    devices,
+    arm,
+    rememberKey,
+    confirmPassword,
+    isFresh,
+    forget() {
+      for (const kind of ['session', 'pin', 'face']) cookie(kind, '', 0)
+    },
     requireFresh,
     byAddress,
     makeLogin,

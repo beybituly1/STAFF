@@ -57,6 +57,7 @@ export function project(d: DB, p: Account): DB {
   const inviteRows = d.invites.filter((x) => p.sites.includes(x.b) && permissions(p.job).includes(x.job))
   return {
     ...d,
+    logAuthors: undefined,
     users: visibleUsers.map((x) =>
       x.id === id
         ? x
