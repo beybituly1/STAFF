@@ -133,3 +133,24 @@ test('Removing a member clears private data, reopens a pending shift and keeps t
   assert.throws(() => enroll(d, outsider, profile))
   assert.equal(enroll(d, owner, profile).job, 11)
 })
+
+import { canRecover } from '../lib/boom/recovery'
+import { member as testMember } from '../lib/boom/model'
+test('Recovery approval follows the department, assigned site and reporting line', () => {
+  const bosses = [7, 8, 9, 10, 11].map((job) => testMember(String(job), 'Lead', job, 3))
+  const expected = [7, 7, 7, 7, 8, 8, 9, 10, 10, 10, 11, undefined]
+  expected.forEach((job, i) => {
+    const p = testMember('target', 'Staff', i, 3)
+    assert.deepEqual(
+      bosses.filter((b) => canRecover(b, p)).map((b) => b.job),
+      job ? [job] : [],
+    )
+    assert.equal(canRecover(p, p), false)
+    assert.equal(canRecover(bosses[0], { ...p, base: 12 }), false)
+    assert(!bosses.some((b) => canRecover(b, { ...p, active: false })))
+  })
+  const d = testMember('floor', 'Admin', 7, 12)
+  assert.equal(canRecover(bosses[3], d), false)
+  assert(canRecover({ ...bosses[3], sites: [3, 12] }, d))
+  assert(!canRecover({ ...bosses[3], sites: [3, 12], active: false }, d))
+})

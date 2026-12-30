@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { getChatGPTUser } from '../../chatgpt-auth'
 import { credentials, permitted } from '../../../lib/boom/access'
+import { recovery } from '../../../lib/boom/recovery'
 import { passkeys } from '../../../lib/boom/passkeys'
 import { eraseProfile } from '../../../lib/boom/account'
 import { check } from '../../../lib/boom/model'
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
     const legacy = (startup || op === 'register') && input.legacy === true
     let actor = await auth.current()
     let login = false
-    if (legacy) {
+    if (legacy || op === 'ownerReset') {
       const identity = await getChatGPTUser()
       check(identity, 'Вернитесь к входу и подтвердите прежний аккаунт через ChatGPT.')
       actor = {
@@ -74,21 +75,31 @@ export async function POST(request: Request) {
         return send({ screen: 'login', ...quick })
       }
     }
-    if (!actor) return problem('Снова войдите в Staff Boom', 401)
+    if (!actor && op !== 'requestReset' && op !== 'finishReset')
+      return problem('Снова войдите в Staff Boom', 401)
     const row = await db
       .prepare('SELECT revision,payload FROM workspace WHERE id=1')
       .first<{ revision: number; payload: string }>()
     const data: Data = row ? JSON.parse(row.payload) : emptyTeam()
     const today = dateNow()
     data.db.today = today
+    const reset = recovery(db, auth, data)
+    if (op === 'requestReset') return send(await reset.requestReset(input.phone))
+    if (op === 'finishReset') return send(await reset.finish(input.phone, input.code, input.password))
+    if (!actor) return problem('Снова войдите в Staff Boom', 401)
     const profile = findProfile(data, actor)
+    if (op === 'ownerReset') return send(await reset.ownerFinish(actor, input))
     if (legacy && startup) {
       if (!profile) {
-        if (!actor.owner) return send({ screen: 'unlinked' })
+        if (!actor.owner || data.db.users.some((p) => p.job === 11)) return send({ screen: 'unlinked' })
         return send({ screen: 'owner' })
       }
       const linked = await db.prepare('SELECT 1 FROM staff_login WHERE actor=?').bind(actor.key).first()
       if (!linked) return send({ screen: 'link' })
+      if (input.recover === true) {
+        if (!actor.owner || profile.job !== 11) return send({ screen: 'unlinked' })
+        return send(await reset.ownerBegin(actor))
+      }
       login = true
     }
     if (op === 'register') {
@@ -167,6 +178,13 @@ export async function POST(request: Request) {
       check(deleted[3].meta.changes === 1, 'Данные обновились. Повторите удаление.')
       auth.forget()
       return send({ deleted: true })
+    }
+    if (['resetList', 'reviewReset', 'changePassword'].includes(op)) {
+      check(input.account === profile.id, 'Войдите в свой профиль')
+      if (op === 'changePassword')
+        return send(await reset.changePassword(actor, input.current, input.password))
+      if (op === 'resetList') return send(await reset.list(profile))
+      return send(await reset.review(actor, profile, input))
     }
     if (op === 'security') {
       const saved = await db

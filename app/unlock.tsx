@@ -8,6 +8,7 @@ export function Unlock({
   kk,
   submit,
   other,
+  recover,
   busy,
   error,
 }: {
@@ -16,6 +17,7 @@ export function Unlock({
   kk: boolean
   submit: (form?: FormData) => Promise<void>
   other: () => void
+  recover: () => void
   busy: boolean
   error: string
 }) {
@@ -139,6 +141,9 @@ export function Unlock({
         <button type="button" className="link" disabled={busy} onClick={other}>
           <LockKeyhole size={16} />
           {t('Войти по паролю', 'Құпиясөзбен кіру')}
+        </button>
+        <button type="button" className="link" disabled={busy} onClick={recover}>
+          {t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
         </button>
       </section>
     </main>

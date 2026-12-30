@@ -2051,3 +2051,55 @@ html[data-private] {
   border-radius: 14px;
   margin: 0 12px 4px 0;
 }
+
+.passwordLabel {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.passwordLabel .link {
+  min-height: 28px;
+  letter-spacing: 0;
+}
+.passwordEdit .passwordBox input#newStaffPassword {
+  padding-right: 52px;
+}
+.passwordEdit .note {
+  display: block;
+}
+.resetPhone {
+  display: block;
+  margin-top: 5px;
+}
+.ownerRecovery {
+  background: #f8eadc;
+  border: 1px solid #f1d9c3;
+  border-radius: 20px;
+  padding: 16px;
+  gap: 10px;
+}
+.ownerRecovery h3 svg {
+  color: var(--car);
+}
+.ownerRecovery a,
+.passwordEdit a {
+  text-decoration: none;
+}
+.resetNumber {
+  display: block;
+  border-radius: 16px;
+  background: #f8eadc;
+  text-align: center;
+  font-size: clamp(26px, 7vw, 36px);
+  padding: 18px 8px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.resetRow {
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+}
+.resetRow .meta {
+  color: var(--car);
+}

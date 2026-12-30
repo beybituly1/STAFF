@@ -110,6 +110,16 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     if (key) await db.prepare('DELETE FROM staff_grant WHERE digest=? AND kind=?').bind(key, kind).run()
     cookie(kind, '', 0)
   }
+  // A password reset can race a login that started with the old credentials.
+  // Check the evidence again at the instant a new session or device is issued.
+  let evidence: { clause: string; args: string[] } | undefined
+  function requireGrant(kind: string, digest: string) {
+    evidence = {
+      clause:
+        'EXISTS(SELECT 1 FROM staff_grant g WHERE g.actor=staff_login.actor AND g.kind=? AND g.digest=?)',
+      args: [kind, digest],
+    }
+  }
   async function issue(kind: 'session' | 'pin' | 'face', who: string, proof: string, ttl: number) {
     const token = random(),
       key = await digest(token)
@@ -120,9 +130,10 @@ export function credentials(db: D1Database, secret: string, request: Request) {
         .bind(old, kind, Date.now()),
       db
         .prepare(
-          'INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,?,?,? FROM staff_login WHERE actor=?',
+          'INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,?,?,? FROM staff_login WHERE actor=?' +
+            (evidence ? ' AND ' + evidence.clause : ''),
         )
-        .bind(key, kind, Date.now() + ttl, proof, who),
+        .bind(key, kind, Date.now() + ttl, proof, who, ...(evidence?.args || [])),
     ])
     check(issued[1].meta.changes, 'Профиль недоступен')
     cookie(kind, token, ttl / 1000)
@@ -143,7 +154,13 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     await issue('face', who, id, 60 * 24 * hour)
   }
   async function start(who: string, fresh = true, credential?: string) {
-    if (credential) await rememberKey(who, credential)
+    if (credential) {
+      evidence = {
+        clause: 'EXISTS(SELECT 1 FROM staff_passkey k WHERE k.actor=staff_login.actor AND k.id=?)',
+        args: [credential],
+      }
+      await rememberKey(who, credential)
+    }
     const device = await devices(who)
     if (!device.pin && read('pin')) await clear('pin')
     if (!credential && !device.face && read('face')) await clear('face')
@@ -211,7 +228,9 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     )
   }
   async function makeLogin(phone: unknown, password: unknown) {
-    const index = await phoneId(phone)
+    return makeVerifier(await phoneId(phone), password)
+  }
+  async function makeVerifier(index: string, password: unknown) {
     validPassword(password)
     const salt = random()
     const mac = await sign('password:' + index + ':' + (await derive(password, salt)))
@@ -229,6 +248,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     const [salt, mac] = (record?.verifier ?? random() + '.' + encode(new ArrayBuffer(32))).split('.')
     const ok = await verify('password:' + index + ':' + (await derive(password, salt)), mac)
     check(ok && record, bad)
+    evidence = { clause: 'verifier=?', args: [record.verifier] }
     await db
       .prepare("DELETE FROM staff_grant WHERE digest=? AND kind='limit'")
       .bind(await sign('limit:login:' + index))
@@ -249,6 +269,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
   }
   async function setPin(pin: unknown) {
     const actor = await requireFresh()
+    requireGrant('session', await tokenKey('session'))
     check(
       typeof pin === 'string' && /^\d{6}$/.test(pin) && !/^(\d)\1{5}$|^123456$|^654321$/.test(pin),
       'Выберите менее очевидный PIN из шести цифр',
@@ -285,6 +306,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .bind(key, row.attempts)
       .run()
     check(result.meta.changes, fail)
+    requireGrant('pin', key)
     return row.actor
   }
   return {
@@ -311,6 +333,11 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     requireFresh,
     byAddress,
     makeLogin,
+    makeVerifier,
+    phoneId,
+    limit,
+    sign,
+    verify,
     passwordLogin,
     setPin,
     pinLogin,

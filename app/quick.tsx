@@ -14,7 +14,9 @@ export function Quick({
   t,
   account,
   device,
+  recoveryLink,
 }: {
+  recoveryLink: string
   account: string
   device: (d: Device) => void
   exit: string
@@ -138,6 +140,9 @@ export function Quick({
               <button className="btn warm" disabled={busy}>
                 {t('Подтвердить пароль', 'Құпиясөзді растау')}
               </button>
+              <a className="link" target="_top" href={recoveryLink}>
+                {t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
+              </a>
             </form>
           )}
           {state.fresh && (

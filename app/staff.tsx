@@ -1,4 +1,6 @@
 'use client'
+import { PasswordEditor } from './recovery'
+import { RecoveryInbox } from './recovery-inbox'
 import { BranchCover, HoursCard } from './branch-info'
 import { shiftTime, guestTime, official } from '../lib/boom/hours'
 import { InstallHelp } from './install'
@@ -134,7 +136,11 @@ export function App({
   online,
   exit,
   device,
+  ownerLink,
+  passwordChanged,
 }: {
+  ownerLink: string
+  passwordChanged: () => void
   online: Session
   exit: string
   device: (d: Device) => void
@@ -213,6 +219,7 @@ export function App({
     manager = me.job === 10,
     owner = me.job === 11,
     dept = manager ? lead : me.job
+  const recoveryLink = owner ? ownerLink : '/?recover=1'
   const jobs = permissions(dept)
   const shifts = db.shifts.filter((s) => s.uid === me.id).sort((a, b) => a.day.localeCompare(b.day))
   const managed = (s: Shift) => s.b === b && group(s.job) === dept
@@ -1894,6 +1901,12 @@ export function App({
           </div>
         )}
         {sitePicker}
+        {!leaders && (
+          <button type="button" className="link" onClick={() => go('recoverTeam')}>
+            <KeyRound size={17} />
+            {t('Восстановление доступа', 'Кіруді қалпына келтіру')}
+          </button>
+        )}
         {manager && !leaders ? (
           <button className="btn warm" onClick={() => go('leads')}>
             <ShieldUser />
@@ -2278,6 +2291,13 @@ export function App({
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
             {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
+            {rowLink(t('Изменить пароль', 'Құпиясөзді өзгерту'), 'password', KeyRound)}
+            {boss &&
+              rowLink(
+                t('Восстановление доступа сотрудников', 'Қызметкерлердің кіруін қалпына келтіру'),
+                'recoverTeam',
+                ShieldUser,
+              )}
             <button className="row" onClick={() => void leave(exit, true).catch(handle)}>
               <ShieldUser size={18} />
               {t('Заблокировать', 'Құлыптау')}
@@ -2471,11 +2491,25 @@ export function App({
             <DeleteAccount name={me.name} account={id} owner={owner} back={back} t={t} />
           </>
         )
+      case 'password':
+        return (
+          <>
+            {top(t('Изменить пароль', 'Құпиясөзді өзгерту'))}
+            <section className="panel pad stack">
+              <a className="link" target="_top" href={recoveryLink}>
+                {owner
+                  ? t('Восстановить через ChatGPT', 'ChatGPT арқылы қалпына келтіру')
+                  : t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
+              </a>
+              <PasswordEditor t={t} account={id} onDone={passwordChanged} />
+            </section>
+          </>
+        )
       case 'security':
         return (
           <>
             {top(t('Быстрый вход', 'Жылдам кіру'))}
-            <Quick t={t} exit={exit} account={id} device={device} />
+            <Quick recoveryLink={recoveryLink} t={t} exit={exit} account={id} device={device} />
           </>
         )
       case 'profile':
@@ -2594,6 +2628,13 @@ export function App({
                 ))}
               {!db.logs.some((s) => owner || me.sites.some((k) => s.endsWith(' · ' + branch(k).name))) &&
                 empty(t('Решений пока нет', 'Шешім жоқ'))}
+            </>
+          )
+        case 'recoverTeam':
+          return (
+            <>
+              {top(t('Восстановление доступа', 'Кіруді қалпына келтіру'))}
+              <RecoveryInbox account={id} t={t} role={role} site={(n) => branch(n).name} />
             </>
           )
         case 'team':
@@ -2766,6 +2807,15 @@ export function App({
           </button>
         )}
         <div ref={body} className={'scroll view-' + view} key={page + id}>
+          {view === 'home' && boss && (
+            <RecoveryInbox
+              account={id}
+              t={t}
+              role={role}
+              site={(n) => branch(n).name}
+              open={() => go('recoverTeam')}
+            />
+          )}
           {view === 'home' && !online.pin && !online.face && (
             <button className="warm setupQuick row" onClick={() => go('security')}>
               <KeyRound size={21} />

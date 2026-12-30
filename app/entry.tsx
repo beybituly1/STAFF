@@ -1,4 +1,5 @@
 'use client'
+import { Recovery, type OwnerTicket } from './recovery'
 import { Unlock } from './unlock'
 import { InstallHelp } from './install'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
@@ -11,9 +12,28 @@ import {
 import { App } from './staff'
 import { api, LoginRequired, reason, forgetView, type Session, type Device } from './online'
 
-type Screen = 'loading' | 'login' | 'pin' | 'register' | 'owner' | 'link' | 'retry' | 'unlinked'
+type Screen =
+  | 'loading'
+  | 'login'
+  | 'pin'
+  | 'register'
+  | 'owner'
+  | 'link'
+  | 'retry'
+  | 'unlinked'
+  | 'recovery'
+  | 'ownerReset'
+  | 'updated'
 type Initial = Session & { screen?: Screen; pin?: boolean }
-export default function Entry({ login, exit }: { login: string; exit: string }) {
+export default function Entry({
+  login,
+  exit,
+  ownerLink,
+}: {
+  login: string
+  exit: string
+  ownerLink: string
+}) {
   const [who, set] = useState<Session>()
   const [step, go] = useState<Screen>('loading')
   const [kk, language] = useState(false),
@@ -24,12 +44,14 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
     [passkeys, supports] = useState(false),
     [visible, show] = useState(false)
   const [deleted, confirmed] = useState(false)
+  const [ticket, setTicket] = useState<OwnerTicket>()
   const ran = useRef(false)
   const t = (a: string, b: string) => (kk ? b : a)
   const legacy = step === 'owner' || step === 'link'
   const newAccount = step === 'register' || legacy
   const isPin = step === 'pin'
   function change(screen: Screen) {
+    setTicket(undefined)
     fail('')
     show(false)
     go(screen)
@@ -39,9 +61,19 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
     fail('')
     go('loading')
     try {
-      const res = await api<Initial>('entry', {
-        legacy: new URLSearchParams(location.search).get('account') === '1',
+      const query = new URLSearchParams(location.search)
+      if (query.get('recover') === '1') {
+        go('recovery')
+        return
+      }
+      const recover = query.get('recover') === 'chatgpt'
+      const res = await api<Initial & Partial<OwnerTicket>>('entry', {
+        legacy: recover || query.get('account') === '1',
+        recover,
       })
+      if (res.screen === 'ownerReset' && res.ticket && res.account && res.name) {
+        setTicket({ ticket: res.ticket, account: res.account, name: res.name })
+      }
       if (res.screen) {
         hasPin(!!res.pin)
         hasFace(!!res.face)
@@ -168,7 +200,21 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
         : { ...prev, face: d.face, pin: d.pin },
     )
   }
-  if (who) return <App online={who} exit={exit} device={device} />
+  if (who)
+    return (
+      <App
+        online={who}
+        exit={exit}
+        device={device}
+        ownerLink={ownerLink}
+        passwordChanged={() => {
+          set(undefined)
+          hasPin(false)
+          hasFace(false)
+          change('updated')
+        }}
+      />
+    )
   if (isPin)
     return (
       <Unlock
@@ -179,6 +225,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
         kk={kk}
         submit={enter}
         other={() => change('login')}
+        recover={() => change('recovery')}
       />
     )
   return (
@@ -215,13 +262,46 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               {t('Аккаунт Staff Boom удалён.', 'Staff Boom аккаунты жойылды.')}
             </div>
           )}
-          {step === 'loading' ? (
+          {step === 'recovery' || step === 'ownerReset' ? (
+            <Recovery
+              t={t}
+              owner={ticket}
+              ownerLink={ownerLink}
+              back={() => change('login')}
+              onDone={() => {
+                hasPin(false)
+                hasFace(false)
+                change('updated')
+              }}
+            />
+          ) : step === 'updated' ? (
+            <>
+              <h1>{t('Пароль изменён', 'Құпиясөз өзгертілді')}</h1>
+              <div role="status" className="note good">
+                {t(
+                  'Войди со своим номером и новым паролем. Смены, чаты и профиль сохранены.',
+                  'Өз нөмірің және жаңа құпиясөзің арқылы кір. Ауысымдар, чаттар мен профиль сақталды.',
+                )}
+              </div>
+              <button className="btn" onClick={() => change('login')}>
+                {t('Войти с новым паролем', 'Жаңа құпиясөзбен кіру')}
+              </button>
+              <a className="link" href={login} target="_top">
+                {t('Владелец · войти через ChatGPT', 'Иесі · ChatGPT арқылы кіру')}
+              </a>
+            </>
+          ) : step === 'loading' ? (
             <div className="empty">
               <LoaderCircle size={21} />
               {t('Проверяем доступ…', 'Тексерілуде…')}
             </div>
           ) : step === 'retry' ? (
             <>
+              {new URLSearchParams(location.search).get('recover') === 'chatgpt' && (
+                <a href={ownerLink} className="btn warm" target="_top">
+                  {t('Подтвердить через ChatGPT', 'ChatGPT арқылы растау')}
+                </a>
+              )}
               <button className="btn" onClick={check}>
                 {t('Повторить', 'Қайталау')}
               </button>
@@ -234,12 +314,15 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               <h1>{t('Профиль не найден', 'Профиль табылмады')}</h1>
               <p>
                 {t(
-                  'Владельцу нужен тот же аккаунт ChatGPT, с которого создан сайт. Сотруднику достаточно приглашения от руководителя.',
-                  'Иесіне сайтты жасаған ChatGPT аккаунты қажет. Қызметкерге басшының шақыруы жеткілікті.',
+                  'Владельцу нужен тот же аккаунт ChatGPT, с которого создана команда. Сотрудник может восстановить доступ через руководителя.',
+                  'Иесіне топты құрған ChatGPT аккаунты қажет. Қызметкер басшы арқылы кіруді қалпына келтіре алады.',
                 )}
               </p>
               <button className="btn" onClick={() => change('register')}>
                 {t('У меня есть приглашение', 'Шақыруым бар')}
+              </button>
+              <button type="button" className="link" onClick={() => change('recovery')}>
+                {t('Восстановить доступ', 'Кіруді қалпына келтіру')}
               </button>
               <a href={exit} target="_top" className="link">
                 {t('Сменить аккаунт', 'Аккаунтты ауыстыру')}
@@ -281,8 +364,8 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                   <p>
                     {legacy
                       ? t(
-                          'Теперь можно входить по номеру и паролю. Код приглашения не нужен.',
-                          'Енді нөмір және құпиясөзбен кіре аласың. Шақыру коды қажет емес.',
+                          'ChatGPT подтверждён. Укажи номер и придумай первый пароль для Staff Boom. Старый пароль и приглашение не нужны.',
+                          'ChatGPT расталды. Нөміріңді көрсетіп, Staff Boom үшін алғашқы құпиясөзді орнат. Шақыру коды қажет емес.',
                         )
                       : newAccount
                         ? t(
@@ -342,7 +425,23 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
                   />
                 </label>
                 <div className="form">
-                  <label htmlFor="staffPassword">{t('Пароль', 'Құпиясөз')}</label>
+                  <div className="between passwordLabel">
+                    <label htmlFor="staffPassword">
+                      {newAccount
+                        ? t('Придумай пароль Staff Boom', 'Staff Boom құпиясөзін жаса')
+                        : t('Пароль', 'Құпиясөз')}
+                    </label>
+                    {!newAccount && (
+                      <button
+                        className="link"
+                        type="button"
+                        disabled={saving}
+                        onClick={() => change('recovery')}
+                      >
+                        {t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
+                      </button>
+                    )}
+                  </div>
                   <div className="passwordBox">
                     <input
                       id="staffPassword"

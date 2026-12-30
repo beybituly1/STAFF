@@ -138,3 +138,81 @@ assert.notEqual(again.id, me.id)
 console.log(
   'OK — lock on resume, password confirmation, rename, self-deletion, device revocation and new registration',
 )
+
+// Recovery exercises only the disposable local identities.
+const resetter = browser(),
+  oldSession = browser(),
+  newPassword = randomUUID()
+const via = await owner('entry', { legacy: true, recover: true })
+assert.equal(via.screen, 'ownerReset')
+assert.equal(via.account, state.id)
+const ownerInput = { account: via.account, ticket: via.ticket, password: newPassword }
+await resetter('ownerReset', ownerInput, 400)
+await owner('ownerReset', { ...ownerInput, ticket: randomUUID() }, 400)
+await owner('ownerReset', { ...ownerInput, account: again.id }, 400)
+await owner('ownerReset', { ...ownerInput, password: 'short' }, 400)
+await oldSession('test-owner')
+assert.equal((await oldSession('entry', { legacy: true })).id, via.account)
+assert.equal((await owner('ownerReset', ownerInput)).updated, true)
+await owner('ownerReset', ownerInput, 400)
+await oldSession('state', {}, 401)
+assert.equal((await owner('login', { phone: '+77000000000', password: newPassword })).id, via.account)
+assert.equal((await phone('state')).id, again.id)
+console.log(
+  'OK — only linked owner may reset via ChatGPT, prior sessions invalid, same owner profile retained',
+)
+
+const target = again.id,
+  account = via.account
+const pending = async () => (await owner('resetList', { account })).requests.find((r) => r.id === target)
+const accepted = await resetter('requestReset', { phone: form.phone })
+assert.deepEqual(accepted, { accepted: true })
+assert.deepEqual(await resetter('requestReset', { phone: '+77000000000' }), accepted)
+assert.deepEqual(await resetter('requestReset', { phone: '+77000000009' }), accepted)
+await resetter('resetList', { account }, 401)
+const request = (await pending()).request
+const review = { account, target, request, verified: true }
+await owner('reviewReset', { ...review, verified: false }, 400)
+await phone('reviewReset', { ...review, account: target }, 400)
+await owner('reviewReset', { ...review, request: randomUUID() }, 400)
+await owner('reviewReset', { ...review, reject: true })
+assert.equal(await pending(), undefined)
+await resetter('requestReset', { phone: form.phone })
+review.request = (await pending()).request
+const issued = await owner('reviewReset', review)
+assert.match(issued.code, /^[0-9]{8}$/)
+assert.ok(issued.expires > Date.now() + 9 * 60000 && issued.expires <= Date.now() + 10 * 60000)
+await owner('reviewReset', review, 400)
+const params = { phone: form.phone, code: issued.code, password: randomUUID() }
+const wrong = issued.code === '00000000' ? '00000001' : '00000000'
+for (let i = 0; i < 5; i++) await resetter('finishReset', { ...params, code: wrong }, 400)
+await resetter('finishReset', params, 400)
+assert.equal(await pending(), undefined)
+await resetter('requestReset', { phone: form.phone })
+review.request = (await pending()).request
+const ok = await owner('reviewReset', review)
+params.code = ok.code
+assert.equal((await pending()).issued, true)
+assert.ok(!JSON.stringify(await pending()).includes('"code"'))
+await resetter('requestReset', { phone: form.phone })
+await resetter('finishReset', { ...params, phone: '+77000000000' }, 400)
+await phone('setPin', { pin })
+await other('login', password)
+assert.equal((await resetter('finishReset', params)).updated, true)
+await resetter('finishReset', params, 400)
+await phone('state', {}, 401)
+await other('state', {}, 401)
+await phone('unlock', { pin }, 400)
+await other('login', password, 400)
+assert.equal((await resetter('login', params)).id, target)
+assert.equal(await pending(), undefined)
+assert.equal((await owner('state')).id, account)
+console.log(
+  'OK — manager request, role checks, cancel, confirmation, code expiry window, attempt cap, one-time use and session revocation',
+)
+const replacement = randomUUID()
+await resetter('changePassword', { account: target, current: form.password, password: replacement }, 400)
+await resetter('changePassword', { account: target, current: params.password, password: replacement })
+await resetter('state', {}, 401)
+assert.equal((await other('login', { phone: form.phone, password: replacement })).id, target)
+console.log('OK — changing a known password requires the old password and retains the same profile')
