@@ -1,41 +1,123 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { Languages, ShieldCheck, KeyRound, LoaderCircle } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Eye, EyeOff, Languages, Fingerprint, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react'
+import {
+  startAuthentication,
+  browserSupportsWebAuthn,
+  type PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser'
 import { App } from './staff'
 import { api, LoginRequired, reason, type Session } from './online'
+
+type Screen = 'loading' | 'login' | 'pin' | 'register' | 'owner' | 'link' | 'retry' | 'unlinked'
+type Initial = Session & { screen?: Screen; pin?: boolean }
 export default function Entry({ login, exit }: { login: string; exit: string }) {
   const [who, set] = useState<Session>()
-  const [step, go] = useState<'loading' | 'login' | 'enroll' | 'owner' | 'retry'>('loading')
+  const [step, go] = useState<Screen>('loading')
   const [kk, language] = useState(false),
     [warn, fail] = useState(''),
     [saving, pending] = useState(false)
+  const [pin, hasPin] = useState(false),
+    [passkeys, supports] = useState(false),
+    [visible, show] = useState(false)
+  const ran = useRef(false)
   const t = (a: string, b: string) => (kk ? b : a)
+  const legacy = step === 'owner' || step === 'link'
+  const newAccount = step === 'register' || legacy
+  const isPin = step === 'pin'
+  function change(screen: Screen) {
+    fail('')
+    show(false)
+    go(screen)
+    if (!['link', 'owner'].includes(screen)) history.replaceState(null, '', '/')
+  }
   async function check() {
     fail('')
     go('loading')
     try {
-      const data = (await api('state')) as Session & { join?: boolean; owner?: boolean }
-      if (data.join) {
-        go(data.owner ? 'owner' : 'enroll')
+      const res = await api<Initial>('entry', {
+        legacy: new URLSearchParams(location.search).get('account') === '1',
+      })
+      if (res.screen) {
+        hasPin(!!res.pin)
+        go(res.screen === 'login' && res.pin ? 'pin' : res.screen)
         return
       }
-      set(data)
+      history.replaceState(null, '', '/')
+      set(res)
     } catch (e) {
-      if (e instanceof LoginRequired) go('login')
-      else {
-        go('retry')
-        fail(reason(e))
-      }
+      go('retry')
+      fail(reason(e))
     }
   }
   useEffect(() => {
+    if (ran.current) return
+    ran.current = true
     try {
       language(sessionStorage.getItem('lang') === 'kk')
     } catch {}
+    supports(browserSupportsWebAuthn())
     void check()
   }, [])
+  async function enter(form?: FormData) {
+    if (saving) return
+    pending(true)
+    fail('')
+    try {
+      if (newAccount && !(await api<{ ready: boolean }>('checkBrowser')).ready) {
+        await api('entry')
+        if (!(await api<{ ready: boolean }>('checkBrowser')).ready) throw new LoginRequired()
+      }
+      let res: Session
+      if (!form) {
+        const { options, ticket } = await api<{
+          options: PublicKeyCredentialRequestOptionsJSON
+          ticket: string
+        }>('keyBegin')
+        const response = await startAuthentication({ optionsJSON: options })
+        res = await api('keyLogin', { ticket, response })
+      } else {
+        res = await api(newAccount ? 'register' : isPin ? 'unlock' : 'login', {
+          phone: form.get('phone'),
+          password: form.get('password'),
+          code: form.get('code'),
+          name: form.get('name'),
+          consent: form.has('consent'),
+          legacy,
+          pin: form.get('pin'),
+        })
+      }
+      await api('state', { account: res.id, revision: res.db.revision, day: res.db.today })
+      history.replaceState(null, '', '/')
+      set(res)
+    } catch (e) {
+      if (e instanceof LoginRequired)
+        fail(
+          t(
+            'Браузер не сохранил вход. Разрешите cookie и войдите по паролю.',
+            'Браузер кіруді сақтамады. Cookie файлдарына рұқсат беріңіз.',
+          ),
+        )
+      else if (!form)
+        fail(
+          t(
+            'Ключ доступа не сработал. Можно повторить или войти по паролю.',
+            'Кіру кілті жұмыс істемеді. Қайталаңыз немесе құпиясөзбен кіріңіз.',
+          ),
+        )
+      else {
+        const msg = reason(e)
+        if (isPin && msg.startsWith('PIN недоступен')) {
+          change('login')
+          hasPin(false)
+        }
+        fail(msg)
+      }
+    } finally {
+      pending(false)
+    }
+  }
   if (who) return <App online={who} exit={exit} />
-  const joining = step === 'enroll' || step === 'owner'
   return (
     <main className="gate">
       <article className="access">
@@ -46,11 +128,11 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
           </div>
           <div className="covertext">{t('Алматы · Пилот', 'Алматы · Пилот')}</div>
         </div>
-        <div className="entry stack">
+        <div className="entry stack authStack">
           <div className="between">
             <span className="meta">
               <ShieldCheck size={17} />
-              {t('Доступ по приглашению', 'Шақырумен кіру')}
+              {t('Вход в команду', 'Топқа кіру')}
             </span>
             <button
               className="chip"
@@ -71,123 +153,247 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               {t('Проверяем доступ…', 'Тексерілуде…')}
             </div>
           ) : step === 'retry' ? (
-            <button className="btn" onClick={check}>
-              {t('Повторить', 'Қайталау')}
-            </button>
-          ) : !joining ? (
             <>
-              <div className="welcome">
-                <img src="/art/cup.webp" alt="" />
-                <h1>{t('Смены команды', 'Команда ауысымдары')}</h1>
-              </div>
-              <p className="intro">
+              <button className="btn" onClick={check}>
+                {t('Повторить', 'Қайталау')}
+              </button>
+              <button className="link" onClick={() => change('login')}>
+                {t('Войти по номеру', 'Нөмірмен кіру')}
+              </button>
+            </>
+          ) : step === 'unlinked' ? (
+            <>
+              <h1>{t('Профиль не найден', 'Профиль табылмады')}</h1>
+              <p>
                 {t(
-                  'Проверяй график, находи замену и договаривайся с коллегами из других филиалов.',
-                  'Кестеңді қарап, басқа филиалдардағы әріптестермен ауысымды келіс.',
+                  'Владельцу нужен тот же аккаунт ChatGPT, с которого создан сайт. Сотруднику достаточно приглашения от руководителя.',
+                  'Иесіне сайтты жасаған ChatGPT аккаунты қажет. Қызметкерге басшының шақыруы жеткілікті.',
                 )}
               </p>
-              <a className="btn" href={login} target="_top">
-                {t('Войти через ChatGPT', 'ChatGPT арқылы кіру')}
+              <button className="btn" onClick={() => change('register')}>
+                {t('У меня есть приглашение', 'Шақыруым бар')}
+              </button>
+              <a href={exit} target="_top" className="link">
+                {t('Сменить аккаунт', 'Аккаунтты ауыстыру')}
               </a>
-              <div className="row startHint">
-                <KeyRound size={20} />
-                <p>
-                  {t(
-                    'Впервые здесь? После входа введи код от руководителя. Владельцу код не нужен.',
-                    'Алғаш рет кірдің бе? Басшы берген кодты енгіз. Иесіне код қажет емес.',
-                  )}
-                </p>
-              </div>
             </>
           ) : (
             <>
-              <div>
-                <h1>
-                  {step === 'owner'
-                    ? t('Создать команду', 'Топ құру')
-                    : t('Присоединиться', 'Топқа қосылу')}
-                </h1>
-                <p>
-                  {step === 'owner'
-                    ? t(
-                        'Ты владелец Staff Boom. После регистрации пригласи управляющего.',
-                        'Сен Staff Boom иесісің. Тіркелген соң басқарушыны шақыр.',
-                      )
-                    : t(
-                        'Код определит филиал и должность. В следующий раз просто войди в тот же аккаунт ChatGPT.',
-                        'Код филиал мен лауазымды белгілейді. Келесі жолы осы аккаунтпен кір.',
-                      )}
-                </p>
+              {!legacy && !isPin && (
+                <div className="segment">
+                  <button
+                    className={newAccount ? '' : 'selected'}
+                    aria-pressed={!newAccount}
+                    disabled={saving}
+                    onClick={() => change('login')}
+                  >
+                    {t('Вход', 'Кіру')}
+                  </button>
+                  <button
+                    className={newAccount ? 'selected' : ''}
+                    aria-pressed={newAccount}
+                    disabled={saving}
+                    onClick={() => change('register')}
+                  >
+                    {t('Регистрация', 'Тіркелу')}
+                  </button>
+                </div>
+              )}
+              <div className="authTitle">
+                <div>
+                  <h1>
+                    {step === 'owner'
+                      ? t('Создай команду', 'Топ құру')
+                      : step === 'link'
+                        ? t('Привяжи номер', 'Нөмірді қосу')
+                        : newAccount
+                          ? t('Войти по приглашению', 'Шақырумен кіру')
+                          : isPin
+                            ? t('Введи PIN', 'PIN енгіз')
+                            : t('Мои смены', 'Менің ауысымдарым')}
+                  </h1>
+                  <p>
+                    {legacy
+                      ? t(
+                          'Теперь можно входить по номеру и паролю. Код приглашения не нужен.',
+                          'Енді нөмір және құпиясөзбен кіре аласың. Шақыру коды қажет емес.',
+                        )
+                      : newAccount
+                        ? t(
+                            'Вставь код от руководителя. Он определит филиал и должность.',
+                            'Басшының кодын енгіз. Ол филиал мен лауазымды анықтайды.',
+                          )
+                        : isPin
+                          ? t('Шесть цифр для этого устройства', 'Осы құрылғыға арналған алты сан')
+                          : t('График, замены и чаты команды', 'Кесте, ауысымдар және топ чаттары')}
+                  </p>
+                </div>
+                {!newAccount && <img src="/art/cup.webp" alt="" />}
               </div>
               <form
-                className="stack"
-                onSubmit={async (e) => {
+                key={step}
+                className="stack loginForm"
+                onSubmit={(e) => {
                   e.preventDefault()
-                  if (saving) return
-                  const data = new FormData(e.currentTarget)
-                  pending(true)
-                  fail('')
-                  try {
-                    const s = await api('enroll', {
-                      name: data.get('name'),
-                      code: data.get('code'),
-                      consent: data.has('consent'),
-                    })
-                    if (s.db) set(s)
-                    else await check()
-                  } catch (err) {
-                    if (err instanceof LoginRequired) go('login')
-                    else fail(reason(err))
-                  } finally {
-                    pending(false)
-                  }
+                  void enter(new FormData(e.currentTarget))
                 }}
               >
-                {step === 'enroll' && (
+                {isPin ? (
                   <label className="form">
-                    {t('Код приглашения', 'Шақыру коды')}
+                    {t('Быстрый PIN', 'Жылдам PIN')}
                     <input
-                      name="code"
+                      className="pinField"
                       required
-                      maxLength={64}
+                      name="pin"
+                      type="password"
+                      inputMode="numeric"
                       autoComplete="off"
-                      spellCheck={false}
-                      placeholder={t('Вставь код', 'Кодты енгіз')}
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      placeholder="••••••"
                     />
                   </label>
+                ) : (
+                  <>
+                    {step === 'register' && (
+                      <label className="form">
+                        {t('Код приглашения', 'Шақыру коды')}
+                        <input
+                          name="code"
+                          required
+                          maxLength={64}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          placeholder={t('Код от руководителя', 'Басшының коды')}
+                        />
+                      </label>
+                    )}
+                    {newAccount && step !== 'link' && (
+                      <label className="form">
+                        {t('Имя для команды', 'Топтағы атың')}
+                        <input
+                          name="name"
+                          required
+                          minLength={2}
+                          maxLength={40}
+                          autoComplete="nickname"
+                          placeholder={t('Имя или псевдоним', 'Атың немесе бүркеншік ат')}
+                        />
+                      </label>
+                    )}
+                    <label className="form">
+                      {t('Номер телефона', 'Телефон нөмірі')}
+                      <input
+                        name="phone"
+                        type="tel"
+                        required
+                        maxLength={32}
+                        inputMode="tel"
+                        autoComplete="username"
+                        placeholder="+7 700 000 00 00"
+                      />
+                    </label>
+                    <div className="form">
+                      <label htmlFor="staffPassword">{t('Пароль', 'Құпиясөз')}</label>
+                      <div className="passwordBox">
+                        <input
+                          id="staffPassword"
+                          required
+                          name="password"
+                          type={visible ? 'text' : 'password'}
+                          minLength={newAccount ? 12 : 1}
+                          maxLength={128}
+                          autoComplete={newAccount ? 'new-password' : 'current-password'}
+                          placeholder={
+                            newAccount
+                              ? t('От 12 символов', 'Кемінде 12 таңба')
+                              : t('Введи пароль', 'Құпиясөзді енгіз')
+                          }
+                        />
+                        <button
+                          type="button"
+                          aria-label={
+                            visible
+                              ? t('Скрыть пароль', 'Құпиясөзді жасыру')
+                              : t('Показать пароль', 'Құпиясөзді көрсету')
+                          }
+                          onClick={() => show(!visible)}
+                        >
+                          {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                      </div>
+                    </div>
+                  </>
                 )}
-                <label className="form">
-                  {t('Имя для команды', 'Топтағы атың')}
-                  <input
-                    name="name"
-                    required
-                    minLength={2}
-                    maxLength={40}
-                    autoComplete="off"
-                    placeholder={t('Можно использовать псевдоним', 'Бүркеншік ат қолдануға болады')}
-                  />
-                </label>
-                <label className="row agree">
-                  <input required type="checkbox" name="consent" />
-                  {t(
-                    'Согласен на хранение профиля, смен и сообщений для работы пилота.',
-                    'Пилот үшін профиль, ауысым және хабарламалар сақталуына келісемін.',
-                  )}
-                </label>
+                {newAccount && (
+                  <>
+                    <p>
+                      {t(
+                        'Номер служит логином, SMS не придёт. Придумай отдельный пароль для Staff Boom и сохрани его.',
+                        'Нөмір логин ретінде қолданылады. SMS келмейді. Жеке құпиясөз ойлап тауып, сақта.',
+                      )}
+                    </p>
+                    <label className="row agree">
+                      <input type="checkbox" name="consent" required />
+                      {t(
+                        'Согласен на хранение данных входа, профиля, смен и сообщений для пилота.',
+                        'Кіру деректері, профиль, ауысымдар мен хаттар сақталуына келісемін.',
+                      )}
+                    </label>
+                  </>
+                )}
+                {warn && (
+                  <div className="note" role="alert">
+                    {warn}
+                  </div>
+                )}
                 <button className="btn" disabled={saving}>
                   {saving
-                    ? '…'
+                    ? t('Проверяем…', 'Тексерілуде…')
                     : step === 'owner'
                       ? t('Создать команду', 'Топ құру')
-                      : t('Присоединиться', 'Қосылу')}
+                      : step === 'link'
+                        ? t('Сохранить и войти', 'Сақтап кіру')
+                        : newAccount
+                          ? t('Присоединиться', 'Қосылу')
+                          : t('Войти', 'Кіру')}
                 </button>
               </form>
-              <a className="link" href={exit} target="_top">
-                {t('Выйти из аккаунта', 'Шығу')}
-              </a>
+              {!newAccount && passkeys && (
+                <button className="link quickKey" disabled={saving} onClick={() => void enter()}>
+                  <Fingerprint size={20} />
+                  {t('Face ID или ключ доступа', 'Face ID немесе кіру кілті')}
+                </button>
+              )}
+              {isPin || legacy ? (
+                <button className="link" disabled={saving} onClick={() => change('login')}>
+                  {t('К входу по паролю', 'Құпиясөзбен кіру')}
+                </button>
+              ) : (
+                !newAccount && (
+                  <>
+                    {pin && (
+                      <button className="link" disabled={saving} onClick={() => change('pin')}>
+                        {t('Ввести PIN', 'PIN енгізу')}
+                      </button>
+                    )}
+                    <button className="btn warm" disabled={saving} onClick={() => change('register')}>
+                      <KeyRound />
+                      {t('У меня есть код приглашения', 'Шақыру кодым бар')}
+                    </button>
+                    <a className="link existing" href={login} target="_top">
+                      {t(
+                        'Владелец или прежний вход через ChatGPT',
+                        'Иесі немесе бұрынғы ChatGPT арқылы кіру',
+                      )}
+                    </a>
+                  </>
+                )
+              )}
             </>
           )}
-          {warn && (
+          {step === 'retry' && warn && (
             <div className="note" role="alert">
               {warn}
             </div>
@@ -196,20 +402,20 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
             <summary>{t('Какие данные сохраняются', 'Қандай деректер сақталады')}</summary>
             <p>
               {t(
-                'Это независимый пилот Staff Boom. Используй псевдоним и тестовые данные. Не указывай телефон, пароли или документы.',
-                'Staff Boom — тәуелсіз пилот. Бүркеншік ат пен сынақ деректерін қолдан. Телефон, құпиясөз және құжат енгізбе.',
+                'Это независимый пилот. Для теста используй псевдоним и пробный номер. Введённый номер не показывается коллегам и не подтверждается по SMS.',
+                'Бұл тәуелсіз сынақ. Бүркеншік ат пен сынақ нөмірін қолдан. Нөмір әріптестерге көрінбейді, SMS арқылы расталмайды.',
               )}
             </p>
             <p>
               {t(
-                'Для входа проверяются идентификатор и почта аккаунта ChatGPT. В базе сохраняется связь профиля с идентификатором. Команда видит профиль и отзывы, руководители отдела — график и заявки, собеседники — сообщения.',
-                'Кіру үшін ChatGPT идентификаторы мен поштасы тексеріледі. Профиль идентификаторға тіркеледі. Команда профиль мен пікірлерді, басшылар кестені, қатысушылар хаттарды көреді.',
+                'В облачной базе хранятся защищённые значения для проверки номера и пароля, профиль, смены, заявки, сообщения и отзывы. Быстрый вход использует cookie устройства или ключ доступа. Биометрия остаётся на устройстве.',
+                'Бұлтта нөмір мен құпиясөзді тексеруге арналған қорғалған мәндер, профиль, ауысымдар, өтінімдер, хаттар және пікірлер сақталады. Биометрия құрылғыда қалады.',
               )}
             </p>
             <p>
               {t(
-                'Данные хранятся в облачной базе пилота до удаления. Для отзыва согласия и удаления данных обратись к организатору, который выдал приглашение.',
-                'Деректер бұлт базасында жойылғанша сақталады. Келісімді қайтарып, деректерді жою үшін шақыру берген ұйымдастырушыға хабарлас.',
+                'Для владельца и прежних профилей сохраняется связь с аккаунтом ChatGPT. С запросом об удалении данных обратись к организатору пилота.',
+                'Иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Деректерді жою үшін ұйымдастырушыға хабарлас.',
               )}
             </p>
           </details>

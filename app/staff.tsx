@@ -62,7 +62,8 @@ import {
   type DB,
 } from '../lib/boom/model'
 import { type Command, canReview } from '../lib/boom/actions'
-import { api, LoginRequired, reason, type Session } from './online'
+import { Quick } from './quick'
+import { api, leave, LoginRequired, reason, type Session } from './online'
 const img = (name: string) => '/art/' + name + '.webp'
 const logo = '/art/icon192.png',
   mark = '/art/mark.png',
@@ -331,9 +332,9 @@ export function App({ online, exit }: { online: Session; exit: string }) {
     }
   }
   const exitButton = (
-    <a className="link" href={exit} target="_top">
+    <button className="link" onClick={() => void leave(exit, false).catch(handle)}>
       {t('Выйти из аккаунта', 'Шығу')}
-    </a>
+    </button>
   )
 
   useEffect(() => {
@@ -2236,7 +2237,12 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
-            {online && <div className="row">{exitButton}</div>}
+            {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
+            <button className="row" onClick={() => void leave(exit, true).catch(handle)}>
+              <ShieldUser size={18} />
+              {t('Заблокировать', 'Құлыптау')}
+            </button>
+            <div className="row">{exitButton}</div>
           </div>
         )}
         {u.job < 7 && reviews(u.id)}
@@ -2412,6 +2418,13 @@ export function App({ online, exit }: { online: Session; exit: string }) {
   }
   function screen() {
     switch (view) {
+      case 'security':
+        return (
+          <>
+            {top(t('Быстрый вход', 'Жылдам кіру'))}
+            <Quick t={t} exit={exit} />
+          </>
+        )
       case 'profile':
         return profile(arg ? user(arg) : me)
       case 'alerts':

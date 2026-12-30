@@ -1688,3 +1688,100 @@ nav button {
     font-size: 24px;
   }
 }
+
+.authStack {
+  gap: 15px;
+}
+.authStack .meta {
+  font-size: 14px;
+  color: var(--car);
+  font-weight: 600;
+}
+.authStack .segment button {
+  font-size: 15px;
+  min-height: 40px;
+}
+.authStack .form {
+  gap: 6px;
+}
+.authTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.authTitle h1 {
+  margin: 0 0 4px;
+  letter-spacing: -0.8px;
+}
+.authTitle img {
+  width: 76px;
+  max-height: 68px;
+  object-fit: contain;
+}
+.authStack .quickKey {
+  min-height: 40px;
+  color: var(--bean);
+  gap: 9px;
+}
+.authStack .existing {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #71584c;
+}
+.authStack .warm {
+  min-height: 47px;
+  font-size: 15px;
+}
+.authStack .privacy p {
+  margin-top: 10px;
+}
+.passwordBox {
+  position: relative;
+}
+.passwordBox input#staffPassword {
+  padding-right: 52px;
+}
+.passwordBox button {
+  display: grid;
+  place-items: center;
+  color: #775c4c;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 49px;
+}
+input.pinField[type='password'] {
+  text-align: center;
+  font-size: 21px;
+  letter-spacing: 10px;
+}
+.view-security {
+  gap: 15px;
+}
+@media (max-height: 820px) {
+  .access .cover {
+    min-height: 118px;
+    padding: 20px 22px;
+    gap: 12px;
+  }
+  .authStack {
+    gap: 11px;
+  }
+  .authTitle img {
+    width: 60px;
+  }
+}
+@media (max-width: 380px) {
+  .authStack {
+    padding-inline: 16px;
+  }
+  .authStack .meta {
+    font-size: 13px;
+  }
+  .authTitle h1 {
+    font-size: 23px;
+  }
+  .authTitle p {
+    font-size: 13px;
+  }
+}
