@@ -4,6 +4,7 @@ import { Delete, ScanFace, LockKeyhole } from 'lucide-react'
 
 export function Unlock({
   pin,
+  length,
   face,
   kk,
   submit,
@@ -13,6 +14,7 @@ export function Unlock({
   error,
 }: {
   pin: boolean
+  length: 4 | 6
   face: boolean
   kk: boolean
   submit: (form?: FormData) => Promise<void>
@@ -42,10 +44,10 @@ export function Unlock({
       set(digits.slice(0, -1))
       return
     }
-    if (!/^\d$/.test(d) || digits.length >= 6) return
+    if (!/^\d$/.test(d) || digits.length >= length) return
     const value = digits + d
     set(value)
-    if (value.length === 6) void unlock(value)
+    if (value.length === length) void unlock(value)
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -85,9 +87,9 @@ export function Unlock({
         {pin && (
           <div
             className="lockDots"
-            aria-label={t('Введено цифр', 'Енгізілген сандар') + ' ' + digits.length + ' / 6'}
+            aria-label={t('Введено цифр', 'Енгізілген сандар') + ' ' + digits.length + ' / ' + length}
           >
-            {Array.from({ length: 6 }, (_, i) => (
+            {Array.from({ length }, (_, i) => (
               <i className={i < digits.length ? 'filled' : ''} key={i} />
             ))}
           </div>
@@ -95,7 +97,12 @@ export function Unlock({
         <div role="status" className={'lockStatus' + (error ? ' wrong' : '')}>
           {busy
             ? t('Проверяем…', 'Тексеру…')
-            : error || (!pin ? t('Подтверди вход на устройстве', 'Құрылғыда кіруді раста') : '')}
+            : error ||
+              (pin && length === 6
+                ? t('Введи прежние 6 цифр', 'Бұрынғы 6 санды енгіз')
+                : !pin
+                  ? t('Подтверди вход на устройстве', 'Құрылғыда кіруді раста')
+                  : '')}
         </div>
         {pin ? (
           <div className="digits">
@@ -108,7 +115,7 @@ export function Unlock({
               <button
                 type="button"
                 className="padIcon"
-                aria-label="Face ID"
+                aria-label={t('Face ID или отпечаток пальца', 'Face ID немесе саусақ ізі')}
                 disabled={busy}
                 onClick={() => void unlock()}
               >
@@ -134,7 +141,7 @@ export function Unlock({
           face && (
             <button className="btn" type="button" disabled={busy} onClick={() => void unlock()}>
               <ScanFace />
-              {t('Войти с Face ID или ключом', 'Face ID немесе кілтпен кіру')}
+              {t('Face ID или отпечаток пальца', 'Face ID немесе саусақ ізі')}
             </button>
           )
         )}

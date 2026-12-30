@@ -2044,14 +2044,147 @@ html[data-private] {
   font-weight: 600;
   margin-top: 5px;
 }
-.megaMini {
-  width: 73px;
-  height: 73px;
-  float: left;
-  border-radius: 14px;
-  margin: 0 12px 4px 0;
-}
 
+.directoryIntro,
+.infoOnly p {
+  font-size: 14px;
+}
+.infoOnly {
+  margin: 10px 0 0;
+}
+.infoOnly h3 {
+  margin-bottom: 5px;
+}
+.branchRow,
+.branchOpen {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.branchOpen {
+  flex: 1;
+  gap: 13px;
+  padding: 14px;
+  text-align: left;
+}
+.branchOpen:has(+ button) {
+  padding-right: 0;
+}
+.branchOpen > svg {
+  flex: none;
+  color: var(--hint);
+}
+.locationText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.locationText strong {
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+.locationText .minor,
+.locationText .branchInfo {
+  font-size: 14px;
+  line-height: 1.28;
+}
+.locationText small {
+  font-size: 13px;
+  color: var(--sage);
+}
+.heartSite {
+  width: 44px;
+  height: 52px;
+  flex: none;
+  margin: 0 4px 0 0;
+}
+.coverTile {
+  flex: none;
+  width: clamp(66px, 20vw, 91px);
+  height: 96px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--peach);
+}
+.sitePhone {
+  color: var(--car);
+  align-self: start;
+}
+.referenceLine {
+  grid-template-columns: 1fr auto;
+}
+.interior {
+  width: 100%;
+  display: block;
+  padding: 0;
+  cursor: zoom-in;
+}
+.interior img,
+.strip img {
+  display: block;
+  object-fit: cover;
+}
+.strip {
+  position: relative;
+}
+.fullPhoto {
+  width: min(96%, 1024px);
+  border: 0;
+  color: white;
+  background: #231915;
+  padding: 0;
+  border-radius: 18px;
+  margin: auto;
+  overflow: hidden;
+}
+.fullPhoto::backdrop {
+  background: rgba(25, 16, 10, 0.86);
+}
+.fullPhoto img {
+  width: 100%;
+  height: auto;
+  max-height: 75dvh;
+  object-fit: contain;
+  display: block;
+}
+.fullPhoto button {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  min-width: 46px;
+  color: white;
+}
+.fullPhoto .between {
+  padding: 4px 6px;
+  text-align: center;
+  font-size: 14px;
+}
+.fullPhoto .dismissPhoto {
+  position: absolute;
+  border-radius: 50%;
+  top: 10px;
+  right: 10px;
+  background: #20130fba;
+}
+@media (max-width: 370px) {
+  .branchOpen {
+    gap: 9px;
+    padding: 11px;
+  }
+  .branchRow .heartSite {
+    width: 36px;
+  }
+  .locationText .minor,
+  .locationText .branchInfo {
+    font-size: 13px;
+  }
+  .view-branches .segment button {
+    font-size: 13px;
+    padding: 4px;
+  }
+}
 .passwordLabel {
   flex-wrap: wrap;
   gap: 4px;

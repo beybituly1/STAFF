@@ -72,14 +72,19 @@ test('Opening, arrival and closing times depend on the Almaty work date', () => 
   const z = (id: number) => d.branches[id - 1]
   assert.equal(guestTime(z(3), '2027-01-11', false), '10:00 – 00:00')
   assert.equal(shiftTime(z(3), '2027-01-11', false), '09:30 – 00:00')
-  for (const id of [9, 10]) {
-    assert.equal(shiftTime(z(id), '2027-01-08', false), '07:30 – 23:00')
-    assert.equal(shiftTime(z(id), '2027-01-09', false), '08:30 – 00:00')
+  const early = [1, 2, 4, 5, 11, 16, 18]
+  for (const branch of d.branches) {
+    const open = early.includes(branch.id)
+      ? '08:00'
+      : [3, 13, 14].includes(branch.id)
+        ? '10:00'
+        : '09:00'
+    const close = branch.id === 14 ? '22:00' : '00:00'
+    for (let i = 11; i <= 17; i++) {
+      assert.equal(guestTime(branch, '2027-01-' + i, false), open + ' – ' + close)
+      assert.equal(shiftTime(branch, '2027-01-' + i, false), arrival(open) + ' – ' + close)
+    }
   }
-  assert.equal(shiftTime(z(13), '2027-01-08', false), '09:30 – 00:00')
-  assert.equal(shiftTime(z(13), '2027-01-10', false), '09:30 – 23:00')
-  assert.equal(shiftTime(z(20), '2027-01-09', false), '08:30 – 01:00')
-  assert.equal(shiftTime(z(18), '2027-01-09', false), 'Время уточняется')
   assert.equal(arrival('08:15'), '07:45')
   assert.throws(() => validateWeek(Array(7).fill({ opens: '08:00', closes: '35:00' })))
 })
@@ -153,4 +158,89 @@ test('Recovery approval follows the department, assigned site and reporting line
   assert.equal(canRecover(bosses[3], d), false)
   assert(canRecover({ ...bosses[3], sites: [3, 12] }, d))
   assert(!canRecover({ ...bosses[3], sites: [3, 12], active: false }, d))
+})
+
+import { readFileSync, existsSync } from 'node:fs'
+import { directory, references, photoUrl, coverUrl, guestSlot, sourceUrl } from '../lib/boom/catalog'
+import { syncBranches } from '../lib/boom/model'
+import { awayClock, canResume, lockDelay } from '../lib/boom/lock'
+test('All 25 pages match the dated Coffee Boom source snapshot, including weekend closures and missing galleries', () => {
+  const sources = JSON.parse(readFileSync('public/art/branches/sources.json', 'utf8'))
+  assert.equal(directory.length, 25)
+  assert.equal(references.length, 4)
+  assert.equal(directory.flatMap((s) => s.photos).length, 143)
+  assert.deepEqual(
+    directory.filter((s) => !s.photos.length).map((x) => x.id),
+    [2, 22, 23],
+  )
+  for (const site of directory) {
+    const src = sources[site.id - 1]
+    assert.equal(sourceUrl(site), src.source)
+    assert(![44, 55, 75].includes(src.site))
+    for (let i = 0; i < 7; i++) assert.equal(guestSlot(site, i)?.join('–') || 'closed', src.hours[i])
+    assert.deepEqual(
+      [...site.photos].sort(),
+      Object.keys(src.photos)
+        .filter((k) => k !== 'mini')
+        .map(Number)
+        .sort(),
+    )
+    for (const id of site.photos) assert(existsSync('public' + photoUrl(site.id, id)))
+    if (site.photos.length) assert(existsSync('public' + coverUrl(site.id)))
+  }
+  assert.equal(directory[20].phone?.slice(-4), '8999')
+  assert.equal(guestSlot(references[0], 5)?.[1], '18:00')
+  assert.equal(guestSlot(references[2], 6), null)
+  assert.equal(guestSlot(references[3], 5), null)
+})
+test('Existing pilot gets only the operating Moskva, retaining assignments and manual schedules', () => {
+  const data = emptyTeam(),
+    p = enroll(data, owner, profile)
+  const m = enroll(data, manager, {
+    ...profile,
+    code: change(data, owner, { kind: 'invite', job: 10, b: 3 }),
+  })
+  data.db.branches.pop()
+  p.sites.pop()
+  const old = standardWeek(3)!
+  old[1] = { opens: '09:45', closes: '23:40' }
+  data.db.branches[2].week = old
+  syncBranches(data.db)
+  syncBranches(data.db)
+  assert.deepEqual(
+    data.db.branches.map((b) => b.id),
+    Array.from({ length: 21 }, (_, i) => i + 1),
+  )
+  assert.equal(data.db.branches[20].name, 'Moskva Metropolitan')
+  assert.deepEqual(
+    p.sites,
+    data.db.branches.map((b) => b.id),
+  )
+  assert.deepEqual(m.sites, [3])
+  assert.deepEqual(data.db.branches[2].week, old)
+  assert(change(data, owner, { kind: 'invite', b: 21, job: 10 }))
+  for (const site of references) {
+    assert.throws(() => change(data, owner, { kind: 'invite', b: site.id, job: 10 }))
+    assert.throws(() => change(data, owner, { kind: 'sites', manager: m.id, sites: [site.id] }))
+    assert.throws(() => change(data, owner, { kind: 'branchHours', b: site.id, week: old }))
+    assert.equal(standardWeek(site.id), undefined)
+  }
+})
+test('Ten minutes away even across suspended timers, repeated hide and immediate return', () => {
+  const clock = awayClock()
+  assert.equal(lockDelay, 600000)
+  assert.equal(clock.show(0), 'active')
+  assert(clock.hide(100))
+  assert(!clock.hide(1000))
+  assert.equal(clock.show(100 + 599999), 'resume')
+  assert(clock.hide(800000))
+  assert.equal(clock.expired(1399999), false)
+  assert.equal(clock.show(1400000), 'lock')
+  clock.hide(1500000)
+  assert(clock.expired(2300000))
+  assert.equal(clock.show(2300000), 'lock')
+  assert(canResume(600000, 599999))
+  assert(!canResume(600000, 600000))
+  assert(!canResume(NaN, 0))
+  assert(!canResume(1600000, 0))
 })

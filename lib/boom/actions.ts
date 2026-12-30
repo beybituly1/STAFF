@@ -1,5 +1,5 @@
 // Both clients use these actions. The server always resolves the actor from its session.
-import { validateWeek, type DayHours } from './hours'
+import { standardWeek, validateWeek, type DayHours } from './hours'
 import { rename } from './account'
 import {
   type DB,
@@ -130,7 +130,9 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
         'Изменять часы может управляющий своей точки или владелец',
       )
       const z = d.branches[site - 1]
-      z.week = validateWeek(c.week)
+      const newWeek = validateWeek(c.week)
+      if (JSON.stringify(newWeek) === JSON.stringify(standardWeek(z.id))) delete z.week
+      else z.week = newWeek
       notify(
         d,
         d.users

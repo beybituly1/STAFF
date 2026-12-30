@@ -4,7 +4,7 @@ import { credentials, permitted } from '../../../lib/boom/access'
 import { recovery } from '../../../lib/boom/recovery'
 import { passkeys } from '../../../lib/boom/passkeys'
 import { eraseProfile } from '../../../lib/boom/account'
-import { check } from '../../../lib/boom/model'
+import { check, syncBranches } from '../../../lib/boom/model'
 import {
   emptyTeam,
   session,
@@ -47,7 +47,12 @@ export async function POST(request: Request) {
     if (op === 'keyBegin') return send(await keys.begin())
     const startup = op === 'entry'
     const legacy = (startup || op === 'register') && input.legacy === true
-    let actor = await auth.current()
+    let quick: { pin: boolean; face: boolean } | undefined
+    let actor = await auth.current(
+      startup && !legacy ? 'entry' : op === 'pause' || op === 'resume' || op === 'state' ? op : 'check',
+    )
+    if (op === 'pause' || op === 'resume')
+      return actor ? send({ ok: true }) : problem('Снова войдите в Staff Boom', 401)
     let login = false
     if (legacy || op === 'ownerReset') {
       const identity = await getChatGPTUser()
@@ -68,9 +73,9 @@ export async function POST(request: Request) {
       actor = { key, owner: false }
       login = true
     } else if (startup) {
-      const quick = await auth.devices()
-      if (!actor || quick.pin || quick.face) {
-        // First open, refresh and a pre-upgrade session must all use the device lock.
+      quick = await auth.devices(actor?.key)
+      if (!actor || ((quick.pin || quick.face) && !auth.resumed())) {
+        // Older sessions without a timed device proof require one unlock.
         if (actor) await auth.clear('session')
         return send({ screen: 'login', ...quick })
       }
@@ -81,6 +86,7 @@ export async function POST(request: Request) {
       .prepare('SELECT revision,payload FROM workspace WHERE id=1')
       .first<{ revision: number; payload: string }>()
     const data: Data = row ? JSON.parse(row.payload) : emptyTeam()
+    syncBranches(data.db)
     const today = dateNow()
     data.db.today = today
     const reset = recovery(db, auth, data)
@@ -149,7 +155,7 @@ export async function POST(request: Request) {
           op === 'keyLogin' ? input.response.id : undefined,
         )),
       })
-    if (startup) return send(session(data, actor))
+    if (startup) return send({ ...session(data, actor), ...quick, unlockKey: auth.resumed() })
     if (op === 'confirmPassword' || op === 'deleteAccount') {
       check(input.account === profile.id, 'Можно изменить только свой профиль')
       if (op === 'deleteAccount') check(input.confirm === true, 'Подтвердите удаление аккаунта')
@@ -198,8 +204,9 @@ export async function POST(request: Request) {
       return send({ ok: true, unlockKey: await auth.arm() })
     }
     if (op === 'removePin') {
+      await auth.requireFresh()
       await auth.clear('pin')
-      return send({ ok: true })
+      return send((await auth.devices(actor.key)).face ? { ok: true } : await auth.disarm())
     }
     if (op === 'addKeyBegin')
       return send(await keys.begin({ key: actor.key, id: profile.id, name: profile.name }))
@@ -215,7 +222,7 @@ export async function POST(request: Request) {
           .prepare("DELETE FROM staff_grant WHERE kind IN ('face','enrollKey') AND actor=?")
           .bind(actor.key),
       ])
-      return send({ ok: true })
+      return send((await auth.devices(actor.key)).pin ? { ok: true } : await auth.disarm())
     }
     if (op === 'state') {
       if (input.revision === data.db.revision && input.day === today && input.account === profile.id)

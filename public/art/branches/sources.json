@@ -1,0 +1,689 @@
+[
+  {
+    "id": 1,
+    "site": 2,
+    "name": "В Box park",
+    "address": "Алматы, улица Абдуллы Розыбакиева, 2",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-box-park/",
+    "phone": "+7(778) 999-9964",
+    "lat": 43.248032,
+    "lon": 76.888117,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/19/19.144x144@jpg.webp",
+      "19": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/19/19.0x700@jpg.webp",
+      "20": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/20/20.0x350@jpg.webp",
+      "21": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/21/21.0x350@jpg.webp",
+      "22": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/22/22.0x350@jpg.webp",
+      "23": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/23/23.0x350@jpg.webp",
+      "24": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/24/24.0x350@jpg.webp",
+      "25": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/25/25.0x350@jpg.webp",
+      "26": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/26/26.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 2,
+    "site": 14,
+    "name": "В ЖК Elif Garden",
+    "address": "Алматы,  улица Абдуллы Розыбакиева, 162/1",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-elif-garden/",
+    "phone": "+7(747) 657-7935",
+    "lat": 43.233019,
+    "lon": 76.891369,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {}
+  },
+  {
+    "id": 3,
+    "site": 10,
+    "name": "CBRB в ТРЦ MEGA Alma-Ata",
+    "address": "Алматы, улица Абдуллы Розыбакиева, 247А",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/coffee-boom-roastersbakery/",
+    "phone": "+7(700) 111-9969",
+    "lat": 43.202449,
+    "lon": 76.89197,
+    "hours": [
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/75/75.144x144@jpg.webp",
+      "75": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/75/75.0x700@jpg.webp",
+      "76": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/76/76.0x350@jpg.webp",
+      "77": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/77/77.0x350@jpg.webp",
+      "78": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/78/78.0x350@jpg.webp",
+      "79": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/79/79.0x350@jpg.webp",
+      "80": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/80/80.0x350@jpg.webp",
+      "81": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/81/81.0x350@jpg.webp",
+      "82": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/82/82.0x350@jpg.webp",
+      "83": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/83/83.0x350@jpg.webp",
+      "84": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/84/84.0x350@jpg.webp",
+      "85": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/85/85.0x350@jpg.webp",
+      "86": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/86/86.0x350@jpg.webp",
+      "1685": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1685/1685.0x350@jpg.webp",
+      "1687": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1687/1687.0x350@jpg.webp",
+      "1688": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1688/1688.0x350@jpg.webp",
+      "1689": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1689/1689.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 4,
+    "site": 84,
+    "name": "В ЖК 4you",
+    "address": "Алматы, ул. Розыбакиева, 310а",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-4you/",
+    "phone": "+7(777) 200-0700",
+    "lat": 43.208685,
+    "lon": 76.894998,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/95/00/00/412/412.144x144@jpg.webp",
+      "324": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/324/324.0x700@jpg.webp",
+      "325": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/325/325.0x350@jpg.webp",
+      "326": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/326/326.0x350@jpg.webp",
+      "327": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/327/327.0x350@jpg.webp",
+      "328": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/328/328.0x350@jpg.webp",
+      "329": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/329/329.0x350@jpg.webp",
+      "330": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/330/330.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 5,
+    "site": 22,
+    "name": "В ЖК Ala Park",
+    "address": "Алматы, улица Сатпаева 82/1",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-ala-park/",
+    "phone": "+7(700) 023-3303",
+    "lat": 43.233623,
+    "lon": 76.884371,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/117/117.144x144@jpg.webp",
+      "117": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/117/117.0x700@jpg.webp",
+      "118": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/118/118.0x350@jpg.webp",
+      "119": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/119/119.0x350@jpg.webp",
+      "120": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/120/120.0x350@jpg.webp",
+      "121": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/121/121.0x350@jpg.webp",
+      "122": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/122/122.0x350@jpg.webp",
+      "123": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/123/123.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 6,
+    "site": 48,
+    "name": "В ТЦ Riviera Park",
+    "address": "Алматы, Сатпаева 90/21 ТЦ Riviera Park",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-tts-riviera-park/",
+    "phone": "+7(700) 111-2707",
+    "lat": 43.232106,
+    "lon": 76.875037,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/236/236.144x144@jpg.webp",
+      "236": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/236/236.0x700@jpg.webp",
+      "237": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/237/237.0x350@jpg.webp",
+      "238": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/238/238.0x350@jpg.webp",
+      "239": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/239/239.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 7,
+    "site": 38,
+    "name": "В ЖК Soho 17",
+    "address": "ул. Навои, 58/1 блок 3",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-soho-17/",
+    "phone": "+7(700) 360-3111",
+    "lat": 43.217141,
+    "lon": 76.881999,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/196/196.144x144@jpg.webp",
+      "196": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/196/196.0x700@jpg.webp",
+      "197": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/197/197.0x350@jpg.webp",
+      "198": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/198/198.0x350@jpg.webp",
+      "199": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/199/199.0x350@jpg.webp",
+      "200": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/200/200.0x350@jpg.webp",
+      "201": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/201/201.0x350@jpg.webp",
+      "202": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/202/202.0x350@jpg.webp",
+      "203": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/203/203.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 8,
+    "site": 72,
+    "name": "в ЖК «Шахристан»",
+    "address": "Алматы, улица Навои, 208/5",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-shakhristan/",
+    "phone": "+7(705) 480-0111",
+    "lat": 43.205938,
+    "lon": 76.885224,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/338/338.144x144@jpg.webp",
+      "338": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/338/338.0x700@jpg.webp",
+      "339": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/339/339.0x350@jpg.webp",
+      "340": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/340/340.0x350@jpg.webp",
+      "341": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/341/341.0x350@jpg.webp",
+      "342": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/342/342.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 9,
+    "site": 89,
+    "name": "На Гоголя",
+    "address": "Алматы, ул. Гоголя, 15",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/na-gogolya/",
+    "phone": "+7(700) 096-9111",
+    "lat": 43.261321,
+    "lon": 76.960539,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/450/450.144x144@jpg.webp",
+      "450": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/450/450.0x700@jpg.webp",
+      "451": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/451/451.0x350@jpg.webp",
+      "452": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/452/452.0x350@jpg.webp",
+      "453": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/453/453.0x350@jpg.webp",
+      "454": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/454/454.0x350@jpg.webp",
+      "455": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/455/455.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 10,
+    "site": 81,
+    "name": "Юбилейный",
+    "address": "Алматы, ул. Гоголя 58",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/yubileynyy/",
+    "phone": "",
+    "lat": 43.259562,
+    "lon": 76.94339,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/395/395.144x144@jpg.webp",
+      "395": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/395/395.0x700@jpg.webp",
+      "396": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/396/396.0x350@jpg.webp",
+      "397": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/397/397.0x350@jpg.webp",
+      "398": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/398/398.0x350@jpg.webp",
+      "399": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/399/399.0x350@jpg.webp",
+      "400": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/400/400.0x350@jpg.webp",
+      "401": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/401/401.0x350@jpg.webp",
+      "402": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/402/402.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 11,
+    "site": 114,
+    "name": "В Dostyk Plaza",
+    "address": "Алматы, Самал 2-й микрорайон, 111",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-dostyk-plaza/",
+    "phone": "+7(707) 555-0111",
+    "lat": 43.233478,
+    "lon": 76.956685,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1791/1791.144x144@jpg.webp",
+      "1791": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1791/1791.0x700@jpg.webp",
+      "1792": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1792/1792.0x350@jpg.webp",
+      "1793": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1793/1793.0x350@jpg.webp",
+      "1794": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1794/1794.0x350@jpg.webp",
+      "1795": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1795/1795.0x350@jpg.webp",
+      "1796": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1796/1796.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 12,
+    "site": 9,
+    "name": "CBRB в Forum Almaty",
+    "address": "пр. Сейфуллина, 617 (вход с ул. Тимирязева)",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/coffee-boom-roasters--bakery-v-forum-almaty/",
+    "phone": "+7(778) 191-1199",
+    "lat": 43.233413,
+    "lon": 76.935945,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/67/67.144x144@jpg.webp",
+      "67": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/67/67.0x700@jpg.webp",
+      "68": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/68/68.0x350@jpg.webp",
+      "69": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/69/69.0x350@jpg.webp",
+      "70": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/70/70.0x350@jpg.webp",
+      "71": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/71/71.0x350@jpg.webp",
+      "72": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/72/72.0x350@jpg.webp",
+      "73": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/73/73.0x350@jpg.webp",
+      "74": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/74/74.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 13,
+    "site": 67,
+    "name": "В Mega Park",
+    "address": "Алматы, Макатаева 127/1,  ТРЦ Mega Park",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-mega-park/",
+    "phone": "+7(776) 011-1333",
+    "lat": 43.264112,
+    "lon": 76.929592,
+    "hours": [
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/307/307.144x144@jpg.webp",
+      "307": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/307/307.0x700@jpg.webp",
+      "308": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/308/308.0x350@jpg.webp",
+      "309": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/309/309.0x350@jpg.webp",
+      "310": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/310/310.0x350@jpg.webp",
+      "311": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/311/311.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 14,
+    "site": 21,
+    "name": "В ТРЦ Mart",
+    "address": "Алматы,  улица Рихарда Зорге, 18/4",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-trts-mart/",
+    "phone": "+7(700) 712-7999",
+    "lat": 43.335863,
+    "lon": 76.953523,
+    "hours": [
+      "10:00–22:00",
+      "10:00–22:00",
+      "10:00–22:00",
+      "10:00–22:00",
+      "10:00–22:00",
+      "10:00–22:00",
+      "10:00–22:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/111/111.144x144@jpg.webp",
+      "111": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/111/111.0x700@jpg.webp",
+      "112": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/112/112.0x350@jpg.webp",
+      "113": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/113/113.0x350@jpg.webp",
+      "114": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/114/114.0x350@jpg.webp",
+      "115": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/115/115.0x350@jpg.webp",
+      "116": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/116/116.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 15,
+    "site": 52,
+    "name": "В Atakent Mall",
+    "address": "Алматы, ул. Тимирязева, 38/1",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-atakent-mall/",
+    "phone": "+7(700) 693-1566",
+    "lat": 43.224998,
+    "lon": 76.910772,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/240/240.144x144@jpg.webp",
+      "240": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/240/240.0x700@jpg.webp",
+      "241": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/241/241.0x350@jpg.webp",
+      "242": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/242/242.0x350@jpg.webp",
+      "243": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/243/243.0x350@jpg.webp",
+      "244": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/244/244.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 16,
+    "site": 35,
+    "name": "В ЖК Lamiya",
+    "address": "Алматы, улица Ади Шарипова, 145 к4",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-lamiya/",
+    "phone": "+7(700) 111-3388",
+    "lat": 43.243297,
+    "lon": 76.923196,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/181/181.144x144@jpg.webp",
+      "181": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/181/181.0x700@jpg.webp",
+      "182": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/182/182.0x350@jpg.webp",
+      "183": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/183/183.0x350@jpg.webp",
+      "184": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/184/184.0x350@jpg.webp",
+      "185": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/185/185.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 17,
+    "site": 28,
+    "name": "В Парке имени Махатмы Ганди",
+    "address": "Алматы, улица Жамбыла, 200",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-parke-imeni-makhatmy-gandi/",
+    "phone": "+7(700) 111-3601",
+    "lat": 43.244597,
+    "lon": 76.898187,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/155/155.144x144@jpg.webp",
+      "155": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/155/155.0x700@jpg.webp",
+      "156": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/156/156.0x350@jpg.webp",
+      "157": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/157/157.0x350@jpg.webp",
+      "158": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/158/158.0x350@jpg.webp",
+      "159": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/159/159.0x350@jpg.webp",
+      "160": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/160/160.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 18,
+    "site": 23,
+    "name": "На Ходжанова",
+    "address": "Алматы, улица Султанбека Ходжанова, 77",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/na-khodzhanova/",
+    "phone": "+7(700) 111-3606",
+    "lat": 43.2081,
+    "lon": 76.911356,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/124/124.144x144@jpg.webp",
+      "124": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/124/124.0x700@jpg.webp",
+      "125": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/125/125.0x350@jpg.webp",
+      "126": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/126/126.0x350@jpg.webp",
+      "127": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/127/127.0x350@jpg.webp",
+      "128": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/128/128.0x350@jpg.webp",
+      "129": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/129/129.0x350@jpg.webp",
+      "130": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/130/130.0x350@jpg.webp",
+      "131": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/131/131.0x350@jpg.webp",
+      "132": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/132/132.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 19,
+    "site": 115,
+    "name": "На Панфилова",
+    "address": "Алматы, ул. Панфилова, 108",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/na-panfilova/",
+    "phone": "+7(776) 888-5111",
+    "lat": 43.253626,
+    "lon": 76.945573,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1797/1797.144x144@JPG.webp",
+      "1797": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1797/1797.0x700@JPG.webp",
+      "1798": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1798/1798.0x350@jpg.webp",
+      "1799": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1799/1799.0x350@jpg.webp",
+      "1800": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1800/1800.0x350@jpg.webp",
+      "1801": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1801/1801.0x350@jpg.webp",
+      "1802": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1802/1802.0x350@jpg.webp",
+      "1803": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1803/1803.0x350@jpg.webp",
+      "1804": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1804/1804.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 20,
+    "site": 124,
+    "name": "На Кожамкулова",
+    "address": "г. Алматы, ул. Кожамкулова, 273",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/na-kozhamkulova/",
+    "phone": "+7(707) 111-2999",
+    "lat": 43.243514,
+    "lon": 76.917465,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1805/1805.144x144@jpg.webp",
+      "1805": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1805/1805.0x700@jpg.webp",
+      "1807": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1807/1807.0x350@jpg.webp",
+      "1808": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1808/1808.0x350@jpg.webp",
+      "1809": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1809/1809.0x350@JPG.webp",
+      "1810": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1810/1810.0x350@JPG.webp"
+    }
+  },
+  {
+    "id": 21,
+    "site": 93,
+    "name": "В ТЦ Moskva Metropolitan",
+    "address": "Алматы, 8 мкр-н, 37/1",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-tts-moskva-metropolitan/",
+    "phone": "+7(707) 111-8999",
+    "lat": 43.226844,
+    "lon": 76.863332,
+    "hours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/472/472.144x144@jpg.webp",
+      "472": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/472/472.0x700@jpg.webp",
+      "473": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/473/473.0x350@jpg.webp",
+      "474": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/474/474.0x350@jpg.webp",
+      "475": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/475/475.0x350@jpg.webp",
+      "476": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/476/476.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 22,
+    "site": 30,
+    "name": "В Университете КИМЭП",
+    "address": "Алматы, проспект Абая, 2",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-universitete-kimep/",
+    "phone": "",
+    "lat": 43.24268,
+    "lon": 76.956362,
+    "hours": [
+      "08:30–18:30",
+      "08:30–18:30",
+      "08:30–18:30",
+      "08:30–18:30",
+      "08:30–18:30",
+      "08:30–18:00",
+      "08:30–18:00"
+    ],
+    "photos": {}
+  },
+  {
+    "id": 23,
+    "site": 33,
+    "name": "ЦОН Ауэзовский район",
+    "address": "Алматы,  улица Жандосова, 51",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/tson-auezovskiy-rayon/",
+    "phone": "",
+    "lat": 43.21812,
+    "lon": 76.875819,
+    "hours": [
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00"
+    ],
+    "photos": {}
+  },
+  {
+    "id": 24,
+    "site": 62,
+    "name": "ЦОН на Маркова",
+    "address": "Алматы,  Медеуский район, ул. Маркова 44",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/tson-na-markova/",
+    "phone": "",
+    "lat": 43.22827,
+    "lon": 76.933356,
+    "hours": [
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "closed",
+      "closed"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/73/00/00/285/285.144x144@jpg.webp",
+      "285": "https://coffeeboom.kz/wa-data/public/cfboom/images/73/00/00/285/285.0x700@jpg.webp",
+      "286": "https://coffeeboom.kz/wa-data/public/cfboom/images/73/00/00/286/286.0x350@jpg.webp",
+      "287": "https://coffeeboom.kz/wa-data/public/cfboom/images/73/00/00/287/287.0x350@jpg.webp"
+    }
+  },
+  {
+    "id": 25,
+    "site": 64,
+    "name": "СпецЦОН на Ак-Кайнар",
+    "address": "Алматы, улица Ак-Кайнар, 1",
+    "source": "https://coffeeboom.kz/ru/cf/coffeeshops/spets-tson-na-ak-kaynar/",
+    "phone": "",
+    "lat": 43.308776,
+    "lon": 76.838027,
+    "hours": [
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "09:00–18:00",
+      "closed",
+      "closed"
+    ],
+    "photos": {
+      "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/291/291.144x144@jpg.webp",
+      "291": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/291/291.0x700@jpg.webp",
+      "292": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/292/292.0x350@jpg.webp",
+      "293": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/293/293.0x350@jpg.webp"
+    }
+  }
+]

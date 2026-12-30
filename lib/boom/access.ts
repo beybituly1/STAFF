@@ -1,3 +1,4 @@
+import { canResume, lockDelay } from './lock'
 import { check } from './model'
 import { type Actor } from './team'
 
@@ -95,15 +96,59 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .bind(key, kind, Date.now())
       .first<{ actor: string; proof: string; expires: number }>()
   }
-  async function current(): Promise<Actor | null> {
+  // The resume window is bound to the HttpOnly session, not browser storage.
+  // Only the server clock can extend it. The absolute session lifetime stays unchanged.
+  const viewFor = (token: string) => sign('staff-view:' + token)
+  let resumed = ''
+  async function current(
+    mode: 'entry' | 'state' | 'pause' | 'resume' | 'check' = 'check',
+  ): Promise<Actor | null> {
     const row = await grant('session')
     if (!row) return null
-    const required = row.proof.split(':')[1]
+    const [level, required, until] = row.proof.split(':')
     if (required) {
-      const view = request.headers.get('x-staff-view')
-      if (!view || view.length !== 64 || (await digest(view)) !== required) return null
+      const now = Date.now()
+      if (!canResume(Number(until), now)) return null
+      const view =
+        mode === 'entry' ? await viewFor(read('session')) : request.headers.get('x-staff-view')
+      if (!view || view.length > 128 || (await digest(view)) !== required) return null
+      if (mode === 'entry') resumed = view
+      const renew =
+        mode === 'pause' ||
+        mode === 'resume' ||
+        mode === 'entry' ||
+        (mode === 'state' && Number(until) - now <= lockDelay - 60000)
+      if (renew) {
+        const key = await tokenKey('session')
+        const newProof = level + ':' + required + ':' + (now + lockDelay)
+        const updated = await db
+          .prepare(
+            "UPDATE staff_grant SET proof=? WHERE digest=? AND kind='session' AND expires>? AND proof=?",
+          )
+          .bind(newProof, key, now, row.proof)
+          .run()
+        if (!updated.meta.changes) {
+          const latest = await grant('session')
+          if (
+            !latest ||
+            latest.proof.split(':')[1] !== required ||
+            !canResume(Number(latest.proof.split(':')[2]), Date.now())
+          )
+            return null
+        }
+      }
     }
     return { key: row.actor, owner: false }
+  }
+  async function disarm() {
+    const key = await tokenKey('session')
+    await db
+      .prepare(
+        "UPDATE staff_grant SET proof=CASE WHEN proof LIKE 'fresh:%' THEN 'fresh' ELSE 'quick' END WHERE kind='session' AND digest=?",
+      )
+      .bind(key)
+      .run()
+    return { ok: true, unlockKey: '' }
   }
   async function clear(kind: string) {
     const key = await tokenKey(kind)
@@ -120,9 +165,14 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       args: [kind, digest],
     }
   }
-  async function issue(kind: 'session' | 'pin' | 'face', who: string, proof: string, ttl: number) {
-    const token = random(),
-      key = await digest(token)
+  async function issue(
+    kind: 'session' | 'pin' | 'face',
+    who: string,
+    proof: string,
+    ttl: number,
+    token = random(),
+  ) {
+    const key = await digest(token)
     const old = await tokenKey(kind)
     const issued = await db.batch([
       db
@@ -148,7 +198,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
         .prepare('SELECT 1 FROM staff_passkey WHERE actor=? AND id=?')
         .bind(f.actor, f.proof)
         .first())
-    return { pin, face }
+    return { pin, face, pinLength: pin && p && !p.proof.startsWith('v4:') ? (6 as const) : (4 as const) }
   }
   async function rememberKey(who: string, id: string) {
     await issue('face', who, id, 60 * 24 * hour)
@@ -164,25 +214,20 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     const device = await devices(who)
     if (!device.pin && read('pin')) await clear('pin')
     if (!credential && !device.face && read('face')) await clear('face')
-    // A quick session requires both the HttpOnly cookie and an in-memory secret.
-    // Closing or backgrounding the app discards the latter, even without a network.
-    const unlockKey = device.pin || device.face || credential ? random() : ''
-    await issue(
-      'session',
-      who,
-      (fresh ? 'fresh' : 'quick') + (unlockKey ? ':' + (await digest(unlockKey)) : ''),
-      12 * hour,
-    )
+    const token = random()
+    const unlockKey = device.pin || device.face || credential ? await viewFor(token) : ''
+    const marker = unlockKey ? ':' + (await digest(unlockKey)) + ':' + (Date.now() + lockDelay) : ''
+    await issue('session', who, (fresh ? 'fresh' : 'quick') + marker, 12 * hour, token)
     return { ...device, face: !!credential || device.face, unlockKey }
   }
   async function arm() {
     const key = await tokenKey('session')
-    const unlockKey = random()
+    const unlockKey = await viewFor(read('session'))
     const ok = await db
       .prepare(
         "UPDATE staff_grant SET proof='fresh:' || ? WHERE digest=? AND kind='session' AND expires>?",
       )
-      .bind(await digest(unlockKey), key, Date.now())
+      .bind((await digest(unlockKey)) + ':' + (Date.now() + lockDelay), key, Date.now())
       .run()
     check(ok.meta.changes, 'Войдите заново')
     return unlockKey
@@ -271,21 +316,21 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     const actor = await requireFresh()
     requireGrant('session', await tokenKey('session'))
     check(
-      typeof pin === 'string' && /^\d{6}$/.test(pin) && !/^(\d)\1{5}$|^123456$|^654321$/.test(pin),
-      'Выберите менее очевидный PIN из шести цифр',
+      typeof pin === 'string' && /^\d{4}$/.test(pin) && !/^(\d)\1{3}$|^1234$|^4321$/.test(pin),
+      'Выберите PIN из 4 цифр без повторов одной цифры и простых последовательностей',
     )
     const salt = random()
     await issue(
       'pin',
       actor,
-      salt + '.' + (await sign('pin:' + actor + ':' + salt + ':' + pin)),
+      'v4:' + salt + '.' + (await sign('pin:' + actor + ':' + salt + ':' + pin)),
       60 * 24 * hour,
     )
   }
   async function pinLogin(pin: unknown) {
     const key = await tokenKey('pin')
     const fail = 'PIN недоступен. Войдите по паролю.'
-    check(key && typeof pin === 'string' && /^\d{6}$/.test(pin), fail)
+    check(key && typeof pin === 'string' && /^(?:\d{4}|\d{6})$/.test(pin), fail)
     const row = await db
       .prepare(
         "UPDATE staff_grant SET attempts=attempts+1 WHERE digest=? AND kind='pin' AND attempts<5 AND expires>? RETURNING actor,proof,attempts",
@@ -293,8 +338,13 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .bind(key, Date.now())
       .first<{ actor: string; proof: string; attempts: number }>()
     check(row, fail)
-    const [salt, mac] = row.proof.split('.')
-    if (!(await verify('pin:' + row.actor + ':' + salt + ':' + pin, mac))) {
+    // Previously enrolled PINs remain valid in full until replaced on that device.
+    const four = row.proof.startsWith('v4:')
+    const [salt, mac] = (four ? row.proof.slice(3) : row.proof).split('.')
+    if (
+      pin.length !== (four ? 4 : 6) ||
+      !(await verify('pin:' + row.actor + ':' + salt + ':' + pin, mac))
+    ) {
       if (row.attempts === 5) {
         await clear('pin')
         throw new Error(fail)
@@ -319,6 +369,8 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       return !!(read('probe') || read('session') || read('pin'))
     },
     current,
+    resumed: () => resumed,
+    disarm,
     grant,
     clear,
     start,

@@ -1,74 +1,314 @@
 'use client'
-import { useState } from 'react'
-import { Clock3, Image as Photo, CalendarClock, ExternalLink } from 'lucide-react'
+import { useState, useRef } from 'react'
+import {
+  Clock3,
+  Image as Photo,
+  CalendarClock,
+  ExternalLink,
+  Heart,
+  ChevronRight,
+  ChevronLeft,
+  X,
+  Phone,
+  MapPin,
+} from 'lucide-react'
 import { type Branch } from '../lib/boom/model'
 import {
   arrival,
   weekFor,
   weekday,
   weekdays,
-  official,
-  hoursSource,
+  standardWeek,
+  shiftTime,
+  guestTime,
   type DayHours,
 } from '../lib/boom/hours'
-
+import {
+  type Location,
+  locationById,
+  coverUrl,
+  photoUrl,
+  sourceUrl,
+  guestSlot,
+  references,
+} from '../lib/boom/catalog'
 type T = (a: string, b: string) => string
-const gallery: Record<number, string[]> = {
-  3: [75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 1685, 1687, 1688, 1689].map(
-    (i) => '/art/mega/' + i + '.webp',
-  ),
-  1: [19, 20, 21, 22, 23].map(
-    (i) =>
-      'https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/' + i + '/' + i + '.0x350@jpg.webp',
-  ),
-  12: [67, 68, 69, 70, 71].map(
-    (i) =>
-      'https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/' + i + '/' + i + '.0x350@jpg.webp',
-  ),
+type Place = Pick<Branch, 'id' | 'name' | 'address'>
+function CoverTile({ site }: { site: Location }) {
+  return site.photos.length ? (
+    <img
+      src={coverUrl(site.id)}
+      className="coverTile"
+      alt=""
+      width={78}
+      height={86}
+      loading="lazy"
+      decoding="async"
+    />
+  ) : null
 }
-export function BranchCover({ branch: z, t }: { branch: Branch; t: T }) {
+export function Directory({
+  orgs,
+  tab,
+  fav,
+  open,
+  favorite,
+  matches,
+  t,
+  kk,
+  today,
+}: {
+  orgs: Branch[]
+  tab: number
+  fav: number[]
+  open: (n: number) => void
+  favorite: (n: number) => void
+  matches: (s: string) => boolean
+  t: T
+  kk: boolean
+  today: string
+}) {
+  const match = (s: Place) =>
+    matches(
+      [
+        s.name,
+        s.address,
+        locationById(s.id)?.phone,
+        s.id === 21 ? 'Москва Москва Метрополитан' : '',
+      ].join(' '),
+    )
+  const teams = tab === 2 ? [] : orgs.filter((s) => match(s) && (!tab || fav.includes(s.id)))
+  const info = tab === 1 ? [] : references.filter(match)
+  const day = weekday(today)
+  return (
+    <>
+      {teams.map((a) => {
+        const site = locationById(a.id)!
+        return (
+          <div className="panel branchRow" key={a.id}>
+            <button className="branchOpen" onClick={() => open(a.id)}>
+              <CoverTile site={site} />
+              <span className="locationText">
+                <strong>{a.name}</strong>
+                <span className="minor">{a.address}</span>
+                <span className="branchInfo">
+                  {t('Гости', 'Қонақтар')} · {guestTime(a, today, kk)}
+                </span>
+                <span className="minor">
+                  {t('Смена', 'Ауысым')} · {shiftTime(a, today, kk)}
+                </span>
+                {a.week && <small>{t('От руководителя', 'Басшыдан')}</small>}
+              </span>
+            </button>
+            <button
+              className="link heartSite"
+              aria-label={t('Избранное', 'Таңдаулы') + ' · ' + a.name}
+              aria-pressed={fav.includes(a.id)}
+              onClick={() => favorite(a.id)}
+            >
+              <Heart size={20} fill={fav.includes(a.id) ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+        )
+      })}
+      {!!info.length && (
+        <div className="infoOnly">
+          <h3>{t('Только для справки', 'Тек анықтама үшін')}</h3>
+          <p>
+            {t(
+              'В этих точках нет смен, замен и регистрации.',
+              'Бұл нүктелерде ауысым, алмастыру және тіркелу жоқ.',
+            )}
+          </p>
+        </div>
+      )}
+      {info.map((site) => (
+        <div className="panel branchRow" key={site.id}>
+          <button className="branchOpen" onClick={() => open(site.id)}>
+            <CoverTile site={site} />
+            <span className="locationText">
+              <strong>{site.name}</strong>
+              <span className="minor">{site.address}</span>
+              <span className="branchInfo">
+                {t('Сегодня', 'Бүгін')} · {guestSlot(site, day)?.join(' – ') || t('Закрыто', 'Жабық')}
+              </span>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      ))}
+      {!teams.length && !info.length && (
+        <p className="empty">
+          {tab === 1 && !fav.length
+            ? t('Добавьте филиал в избранное', 'Таңдаулыға филиал қосыңыз')
+            : t('Ничего не найдено', 'Ештеңе табылмады')}
+        </p>
+      )}
+    </>
+  )
+}
+export function Contact({ id }: { id: number }) {
+  const phone = locationById(id)?.phone
+  return phone ? (
+    <a className="meta sitePhone" href={'tel:' + phone.replace(/[^\d+]/g, '')}>
+      <Phone size={16} />
+      {phone}
+    </a>
+  ) : null
+}
+export function ReferencePage({
+  site,
+  t,
+  today,
+  kk,
+}: {
+  site: Location
+  t: T
+  today: string
+  kk: boolean
+}) {
+  const names = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'] : weekdays
+  const day = weekday(today)
+  const at = (i: number) => guestSlot(site, i)?.join(' – ') || t('Закрыто', 'Жабық')
+  return (
+    <>
+      <BranchCover branch={site} t={t} />
+      <h2>{site.name}</h2>
+      <div className="between">
+        <span className="meta">
+          <MapPin size={17} />
+          {site.address}
+        </span>
+        <a
+          className="link"
+          href={'https://2gis.kz/almaty/search/' + encodeURIComponent(site.address)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          2ГИС
+        </a>
+      </div>
+      <section className="panel pad stack hoursCard">
+        <div className="between">
+          <h3>{t('Сегодня', 'Бүгін')}</h3>
+          <strong>{at(day)}</strong>
+        </div>
+        <div>
+          {names.map((name, i) => (
+            <div key={i} className={'weekLine referenceLine' + (i === day ? ' now' : '')}>
+              <b>{name}</b>
+              <span>{at(i)}</span>
+            </div>
+          ))}
+        </div>
+        <a className="meta scheduleSource" href={sourceUrl(site)} target="_blank" rel="noreferrer">
+          {t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')}
+          <ExternalLink size={15} />
+        </a>
+      </section>
+      <p>
+        {t(
+          'Только для справки. Смены, замены и приглашения здесь недоступны.',
+          'Тек анықтама үшін. Ауысымдар, алмастыру және шақырулар қолжетімсіз.',
+        )}
+      </p>
+    </>
+  )
+}
+export function BranchCover({ branch: z, t }: { branch: Place; t: T }) {
   const [photo, set] = useState(0),
     [failed, skip] = useState<string[]>([])
-  const urls = (gallery[z.id] || []).filter((src) => !failed.includes(src))
-  const src = urls[photo] || urls[0]
-  if (!src)
-    return (
-      <div className="hero short">
-        <em>{t('Алматы', 'Алматы')}</em>
-        <b>{z.name}</b>
-      </div>
-    )
+  const modal = useRef<HTMLDialogElement>(null),
+    strip = useRef<HTMLDivElement>(null)
+  const start = useRef(0)
+  const urls = (locationById(z.id)?.photos || [])
+    .map((p) => photoUrl(z.id, p))
+    .filter((u) => !failed.includes(u))
+  if (!urls.length) return null
+  const index = photo % urls.length,
+    src = urls[index]
   const broken = (url: string) => skip((old) => (old.includes(url) ? old : old.concat(url)))
+  function move(by: number) {
+    const i = (index + by + urls.length) % urls.length
+    set(i)
+    const btn = strip.current?.children[i] as HTMLElement | undefined
+    if (btn && strip.current)
+      strip.current.scrollLeft = btn.offsetLeft - strip.current.clientWidth / 2 + btn.clientWidth / 2
+  }
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => {
+      start.current = e.touches[0].clientX
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const dx = start.current - e.changedTouches[0].clientX
+      if (Math.abs(dx) > 48) move(dx > 0 ? 1 : -1)
+    },
+  }
+  const caption = z.name + ' · ' + (index + 1) + ' / ' + urls.length
   return (
-    <section className="branchPictures">
-      <div className="interior">
-        <img
-          referrerPolicy="no-referrer"
-          src={src}
-          alt={t('Интерьер', 'Интерьер') + ' · ' + z.name}
-          onError={() => broken(src)}
-        />
+    <section className="branchPictures" aria-label={t('Фотографии', 'Суреттер')}>
+      <button
+        type="button"
+        className="interior"
+        aria-label={t('Увеличить фото', 'Суретті үлкейту') + ' · ' + caption}
+        {...swipe}
+        onClick={() => modal.current?.showModal()}
+      >
+        <img src={src} alt={caption} onError={() => broken(src)} />
         <span className="row">
           <Photo size={15} />
-          Coffee Boom · {urls.indexOf(src) + 1}/{urls.length}
+          Coffee Boom · {index + 1}/{urls.length}
         </span>
-      </div>
-      <div className="strip">
+      </button>
+      <div className="strip" ref={strip}>
         {urls.map((s, i) => (
           <button
             type="button"
             key={s}
             aria-label={t('Фото ', 'Сурет ') + (i + 1)}
-            aria-pressed={s === src}
+            aria-pressed={i === index}
             onClick={() => set(i)}
           >
-            <img alt="" src={s} loading="lazy" referrerPolicy="no-referrer" onError={() => broken(s)} />
+            <img src={s} loading="lazy" alt="" onError={() => broken(s)} />
           </button>
         ))}
       </div>
+      <dialog
+        className="fullPhoto"
+        ref={modal}
+        aria-label={z.name}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') move(-1)
+          if (e.key === 'ArrowRight') move(1)
+        }}
+      >
+        <button
+          className="dismissPhoto"
+          type="button"
+          aria-label={t('Закрыть', 'Жабу')}
+          onClick={() => modal.current?.close()}
+        >
+          <X />
+        </button>
+        <img src={src} {...swipe} alt={caption} />
+        <div className="between">
+          <button
+            type="button"
+            aria-label={t('Предыдущее фото', 'Алдыңғы сурет')}
+            onClick={() => move(-1)}
+          >
+            <ChevronLeft />
+          </button>
+          <span aria-live="polite">{caption}</span>
+          <button type="button" aria-label={t('Следующее фото', 'Келесі сурет')} onClick={() => move(1)}>
+            <ChevronRight />
+          </button>
+        </div>
+      </dialog>
     </section>
   )
 }
+
 export function HoursCard({
   branch: z,
   today,
@@ -89,7 +329,8 @@ export function HoursCard({
   const week = weekFor(z),
     current = weekday(today),
     slot = week?.[current],
-    source = hoursSource[z.id]
+    site = locationById(z.id),
+    source = site && sourceUrl(site)
   const names = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'] : weekdays
   const update = (index: number, field: keyof DayHours, value: string) =>
     edit((old) => old?.map((s, i) => (index === i ? { ...s, [field]: value } : s)))
@@ -97,13 +338,7 @@ export function HoursCard({
     <section className="panel pad stack hoursCard">
       <div className="between">
         <h3>{t('Сегодня', 'Бүгін')}</h3>
-        <span className="minor">
-          {z.week
-            ? t('От руководителя', 'Басшыдан')
-            : official(z.id)
-              ? 'Coffee Boom'
-              : t('Уточнить у точки', 'Нақтылау керек')}
-        </span>
+        <span className="minor">{z.week ? t('От руководителя', 'Басшыдан') : 'Coffee Boom'}</span>
       </div>
       {slot ? (
         <>
@@ -156,11 +391,9 @@ export function HoursCard({
           ))}
         </details>
       )}
-      {!z.week && source && (
+      {source && (
         <a className="meta scheduleSource" href={source} target="_blank" rel="noreferrer">
-          {official(z.id)
-            ? t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')
-            : t('Предварительно · ', 'Алдын ала · ') + new URL(source).hostname}
+          {t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')}
           <ExternalLink size={15} />
         </a>
       )}
@@ -215,6 +448,16 @@ export function HoursCard({
               ))}
             </div>
           ))}
+          {z.week && (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => edit(standardWeek(z.id))}
+            >
+              {t('Подставить часы Coffee Boom', 'Coffee Boom уақытын қою')}
+            </button>
+          )}
           <div className="split">
             <button className="btn warm" type="button" disabled={busy} onClick={() => edit(undefined)}>
               {t('Отмена', 'Бас тарту')}

@@ -1,5 +1,5 @@
 import type { DB } from '../lib/boom/model'
-export type Device = { pin: boolean; face: boolean }
+export type Device = { pin: boolean; face: boolean; pinLength?: 4 | 6 }
 let view = ''
 let epoch = 0
 export function forgetView() {
@@ -8,6 +8,7 @@ export function forgetView() {
 }
 export type Session = {
   pin?: boolean
+  pinLength?: 4 | 6
   face?: boolean
   db: DB
   id: string
@@ -26,6 +27,7 @@ export async function api<T = Session>(op: string, params: object = {}): Promise
   const res = await fetch('/api/team', {
     method: 'POST',
     cache: 'no-store',
+    keepalive: op === 'pause',
     headers: {
       'Content-Type': 'application/json',
       'X-Staff-Client': 'mobile-v1',

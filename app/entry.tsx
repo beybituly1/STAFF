@@ -1,4 +1,5 @@
 'use client'
+import { awayClock, lockDelay } from '../lib/boom/lock'
 import { Recovery, type OwnerTicket } from './recovery'
 import { Unlock } from './unlock'
 import { InstallHelp } from './install'
@@ -40,6 +41,7 @@ export default function Entry({
     [warn, fail] = useState(''),
     [saving, pending] = useState(false)
   const [face, hasFace] = useState(false)
+  const [pinLength, setPinLength] = useState<4 | 6>(4)
   const [pin, hasPin] = useState(false),
     [passkeys, supports] = useState(false),
     [visible, show] = useState(false)
@@ -76,6 +78,7 @@ export default function Entry({
       }
       if (res.screen) {
         hasPin(!!res.pin)
+        setPinLength(res.pinLength ?? 4)
         hasFace(!!res.face)
         go(res.screen === 'login' && (res.pin || res.face) ? 'pin' : res.screen)
         return
@@ -164,7 +167,12 @@ export default function Entry({
       document.documentElement.removeAttribute('data-private')
       return
     }
-    let locked = false
+    const away = awayClock()
+    let locked = false,
+      timer = 0,
+      stopped = false,
+      cycle = 0
+    const privacy = () => document.documentElement.setAttribute('data-private', 'yes')
     const lock = () => {
       if (locked) return
       locked = true
@@ -175,6 +183,7 @@ export default function Entry({
       pending(false)
       show(false)
       hasPin(!!who.pin)
+      setPinLength(who.pinLength ?? 4)
       hasFace(!!who.face)
       try {
         language(sessionStorage.getItem('lang') === 'kk')
@@ -183,21 +192,53 @@ export default function Entry({
       set(undefined)
     }
     const hide = () => {
-      if (document.hidden) lock()
+      if (locked || stopped || !away.hide(Date.now())) return
+      cycle++
+      privacy()
+      void api('pause').catch(() => {})
+      timer = window.setTimeout(() => {
+        if (!stopped && away.expired(Date.now())) lock()
+      }, lockDelay)
     }
-    window.addEventListener('pagehide', lock)
-    document.addEventListener('visibilitychange', hide)
-    hide()
+    const resume = () => {
+      if (locked || stopped || document.hidden) return
+      const action = away.show(Date.now())
+      if (action === 'active') return
+      window.clearTimeout(timer)
+      if (action === 'lock') {
+        lock()
+        return
+      }
+      const showing = ++cycle
+      // Keep the same React screen and draft. Check any revocation before uncovering it.
+      void api('resume')
+        .then(() => {
+          if (!stopped && !locked && cycle === showing && !document.hidden)
+            document.documentElement.removeAttribute('data-private')
+        })
+        .catch(() => {
+          if (!stopped && cycle === showing) lock()
+        })
+    }
+    const visibility = () => (document.hidden ? hide() : resume())
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', resume)
+    document.addEventListener('visibilitychange', visibility)
+    if (document.hidden) hide()
+    else document.documentElement.removeAttribute('data-private')
     return () => {
-      window.removeEventListener('pagehide', lock)
-      document.removeEventListener('visibilitychange', hide)
+      stopped = true
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', resume)
+      document.removeEventListener('visibilitychange', visibility)
     }
   }, [who, armed])
   function device(d: Device) {
     set((prev) =>
-      !prev || (!!prev.face === d.face && !!prev.pin === d.pin)
+      !prev || (!!prev.face === d.face && !!prev.pin === d.pin && prev.pinLength === d.pinLength)
         ? prev
-        : { ...prev, face: d.face, pin: d.pin },
+        : { ...prev, face: d.face, pin: d.pin, pinLength: d.pinLength },
     )
   }
   if (who)
@@ -219,6 +260,7 @@ export default function Entry({
     return (
       <Unlock
         pin={pin}
+        length={pinLength}
         face={face && passkeys}
         busy={saving}
         error={warn}
@@ -507,7 +549,7 @@ export default function Entry({
               {!newAccount && passkeys && (
                 <button className="link quickKey" disabled={saving} onClick={() => void enter()}>
                   <Fingerprint size={20} />
-                  {t('Face ID или ключ доступа', 'Face ID немесе кіру кілті')}
+                  {t('Face ID или отпечаток пальца', 'Face ID немесе саусақ ізі')}
                 </button>
               )}
               {legacy ? (

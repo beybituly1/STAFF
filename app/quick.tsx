@@ -26,9 +26,18 @@ export function Quick({
     [busy, work] = useState(false),
     [note, report] = useState(''),
     [err, fail] = useState('')
+  const [editing, editPin] = useState(false)
   const [bio, supports] = useState(false)
   useEffect(() => {
-    supports(browserSupportsWebAuthn())
+    if (browserSupportsWebAuthn()) {
+      const platform = window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+      if (platform)
+        void platform
+          .call(window.PublicKeyCredential)
+          .then(supports)
+          .catch(() => supports(true))
+      else supports(true)
+    }
     api<State>('security')
       .then(show)
       .catch((e) => fail(reason(e)))
@@ -78,6 +87,7 @@ export function Quick({
             'PIN сақталмады. Cookie файлдарына рұқсат беріп, қайтала.',
           ),
         )
+      if (op === 'setPin' || op === 'removePin') editPin(false)
       report(msg)
     } catch (e) {
       fail(reason(e))
@@ -91,8 +101,8 @@ export function Quick({
     <>
       <p>
         {t(
-          'Настрой вход на личном телефоне. Открывай Staff Boom с той же иконки, где настроил PIN. После сворачивания приложение будет блокироваться.',
-          'Жеке телефоныңда бапта. PIN орнатқан белгіше арқылы кір. Қолданбадан шыққанда экран құлыпталады.',
+          'После 10 минут вне Staff Boom приложение попросит PIN из 4 цифр или биометрию. Если вернёшься раньше, вводить PIN не придётся.',
+          'Staff Boom қолданбасынан шыққаннан кейін 10 минут өткенде кіруді растау керек. Ертерек оралсаң, PIN қажет емес.',
         )}
       </p>
       {err && (
@@ -107,6 +117,76 @@ export function Quick({
       )}
       {state && (
         <>
+          {bio || state.face || state.keys > 0 ? (
+            <section className="panel pad stack">
+              <h3 className="row">
+                <Fingerprint size={21} />
+                {t('Face ID или отпечаток пальца', 'Face ID немесе саусақ ізі')}
+              </h3>
+              {state.face && (
+                <div className="note good">
+                  {t('Включено на этом устройстве', 'Бұл құрылғыда қосулы')}
+                </div>
+              )}
+              <p>
+                {t(
+                  'Телефон создаст ключ доступа. Для подтверждения он предложит Face ID, отпечаток или код устройства.',
+                  'Телефон кіру кілтін жасайды. Растау үшін Face ID, саусақ ізі немесе құрылғы коды ұсынылады.',
+                )}
+              </p>
+              {!state.fresh && !state.face && (
+                <p>
+                  {t(
+                    'Для подключения подтверди пароль Staff Boom ниже.',
+                    'Қосу үшін төменде Staff Boom құпиясөзін раста.',
+                  )}
+                </p>
+              )}
+              {bio && state.fresh && !state.face && (
+                <button
+                  className="btn warm"
+                  disabled={busy}
+                  onClick={() => run('passkey', t('Ключ доступа добавлен', 'Кіру кілті қосылды'))}
+                >
+                  {t('Включить Face ID или отпечаток', 'Face ID немесе саусақ ізін қосу')}
+                </button>
+              )}
+              {state.fresh && state.keys > 0 && (
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        t(
+                          'Отключить все ключи доступа для этого профиля?',
+                          'Профильдің барлық кілтін өшіру керек пе?',
+                        ),
+                      )
+                    )
+                      void run('removeKeys', t('Ключи отключены', 'Кілттер өшірілді'))
+                  }}
+                >
+                  {t('Отключить ключи', 'Кілттерді өшіру')} ({state.keys})
+                </button>
+              )}
+            </section>
+          ) : (
+            <div className="note">
+              {t(
+                'На этом устройстве быстрый вход по биометрии недоступен. Можно настроить PIN.',
+                'Бұл құрылғыда биометрия қолжетімсіз. PIN орнатуға болады.',
+              )}
+            </div>
+          )}
+          {state.pin && state.pinLength === 6 && (
+            <div className="note">
+              {t(
+                'Сейчас действует прежний PIN из 6 цифр. Замени его на новый из 4 цифр на этом устройстве.',
+                'Әзірге 6 санды ескі PIN жарамды. Осы құрылғыда оны 4 санға ауыстыр.',
+              )}
+            </div>
+          )}
           {!state.fresh && (
             <form
               className="panel pad stack"
@@ -151,7 +231,7 @@ export function Quick({
                 <LockKeyhole size={20} />
                 {t('PIN на этом устройстве', 'Осы құрылғыдағы PIN')}
               </h3>
-              {state.pin ? (
+              {state.pin && !editing ? (
                 <>
                   <p>
                     {t(
@@ -159,6 +239,16 @@ export function Quick({
                       'PIN осы браузерде қосылған. Бес қатеден соң ол өшеді.',
                     )}
                   </p>
+                  <button
+                    type="button"
+                    className="btn warm"
+                    disabled={busy}
+                    onClick={() => editPin(true)}
+                  >
+                    {state.pinLength === 6
+                      ? t('Заменить на PIN из 4 цифр', '4 санды PIN-ге ауыстыру')
+                      : t('Изменить PIN', 'PIN өзгерту')}
+                  </button>
                   <button
                     className="link"
                     disabled={busy}
@@ -184,8 +274,8 @@ export function Quick({
                 >
                   <p>
                     {t(
-                      'Придумай 6 цифр. Не используй PIN банковской карты или телефона.',
-                      '6 сан таңда. Телефон немесе банк картасы кодын қолданба.',
+                      'Придумай 4 цифры. Не используй PIN банковской карты или телефона.',
+                      '4 сан таңда. Телефон немесе банк картасы кодын қолданба.',
                     )}
                   </p>
                   {['pin', 'repeat'].map((name, i) => (
@@ -198,56 +288,26 @@ export function Quick({
                         type="password"
                         autoComplete="off"
                         inputMode="numeric"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        placeholder="••••••"
+                        pattern="[0-9]{4}"
+                        maxLength={4}
+                        placeholder="••••"
                       />
                     </label>
                   ))}
                   <button className="btn" disabled={busy}>
-                    {t('Включить PIN', 'PIN қосу')}
+                    {state.pin ? t('Сохранить PIN', 'PIN сақтау') : t('Включить PIN', 'PIN қосу')}
                   </button>
+                  {state.pin && (
+                    <button
+                      className="link"
+                      disabled={busy}
+                      type="button"
+                      onClick={() => editPin(false)}
+                    >
+                      {t('Отмена', 'Бас тарту')}
+                    </button>
+                  )}
                 </form>
-              )}
-            </section>
-          )}
-          {state.fresh && bio && (
-            <section className="panel pad stack">
-              <h3 className="row">
-                <Fingerprint size={21} />
-                {t('Face ID и отпечаток', 'Face ID және саусақ ізі')}
-              </h3>
-              <p>
-                {t(
-                  'Создай ключ доступа. Телефон сам предложит доступный способ подтверждения.',
-                  'Кіру кілтін жаса. Растау тәсілін телефон ұсынады.',
-                )}
-              </p>
-              <button
-                className="btn warm"
-                disabled={busy}
-                onClick={() => run('passkey', t('Ключ доступа добавлен', 'Кіру кілті қосылды'))}
-              >
-                {t('Создать ключ доступа', 'Кіру кілтін жасау')}
-              </button>
-              {state.keys > 0 && (
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        t(
-                          'Отключить все ключи доступа для этого профиля?',
-                          'Профильдің барлық кілтін өшіру керек пе?',
-                        ),
-                      )
-                    )
-                      void run('removeKeys', t('Ключи отключены', 'Кілттер өшірілді'))
-                  }}
-                >
-                  {t('Отключить ключи', 'Кілттерді өшіру')} ({state.keys})
-                </button>
               )}
             </section>
           )}

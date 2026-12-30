@@ -1,3 +1,4 @@
+import { directory } from './catalog'
 // The demo has a fixed business date so the same scenarios are reproducible.
 export const DEMO_DAY = '2027-01-14'
 export const TODAY = DEMO_DAY
@@ -23,8 +24,6 @@ export type Branch = {
   id: number
   name: string
   address: string
-  start: string
-  end: string
   lat: number
   lon: number
   enabled: boolean
@@ -82,39 +81,20 @@ export type DB = {
   available: Record<string, boolean>
   revision: number
 }
-export const baseBranches: Branch[] = (
-  [
-    ['Box Park', 'Розыбакиева, 2', '07:30', 43.258, 76.892],
-    ['Elif Garden', 'Розыбакиева, 162/1', '07:30', 43.23, 76.892],
-    ['MEGA Alma-Ata', 'Розыбакиева, 247А', '09:30', 43.202, 76.892],
-    ['ЖК 4YOU', 'Розыбакиева, 310А', '07:30', 43.195, 76.892],
-    ['ЖК Ala Park', 'Сатпаева, 82/1', '07:30', 43.233, 76.885],
-    ['Riviera Park', 'Сатпаева, 90/21', '08:30', 43.232, 76.877],
-    ['ЖК Soho 17', 'Навои, 58/1, блок 3', '08:30', 43.224, 76.881],
-    ['ЖК Шахристан', 'Навои, 208/5', '08:30', 43.204, 76.88],
-    ['На Гоголя', 'Гоголя, 15', '08:30', 43.26, 76.965],
-    ['Юбилейный', 'Гоголя, 58', '08:30', 43.259, 76.947],
-    ['Dostyk Plaza', 'Самал-2, 111', '07:30', 43.23325, 76.9564],
-    ['Forum Almaty', 'пр. Сейфуллина, 617', '08:30', 43.2333633, 76.9349149],
-    ['MEGA Park', 'Макатаева, 127/1', '09:30', 43.264, 76.93],
-    ['ТРЦ MART', 'Зорге, 18/4', '09:30', 43.334, 76.95],
-    ['Atakent Mall', 'Тимирязева, 38/1', '08:30', 43.22492, 76.90866],
-    ['ЖК Lamiya', 'Ади Шарипова, 145 к4', '07:30', 43.2432516, 76.9230097],
-    ['Парк Махатмы Ганди', 'Жамбыла, 200', '08:30', 43.2442386, 76.896331],
-    ['На Ходжанова', 'Ходжанова, 77', '07:30', 43.21, 76.924],
-    ['На Панфилова', 'Панфилова, 108', '08:30', 43.2536789, 76.9454002],
-    ['На Кожамкулова', 'Кожамкулова, 273', '08:30', 43.239, 76.923],
-  ] as [string, string, string, number, number][]
-).map(([name, address, start, lat, lon], i) => ({
-  name,
-  address,
-  start,
-  lat,
-  lon,
-  id: i + 1,
-  end: i === 13 ? '22:00' : '00:00',
-  enabled: true,
-}))
+export const baseBranches: Branch[] = directory
+  .filter((s) => !s.infoOnly)
+  .map(({ id, name, address, lat, lon }) => ({ id, name, address, lat, lon, enabled: true }))
+
+// Keep work IDs stable. Four directory-only locations never enter the team or scheduling model.
+export function syncBranches(db: DB) {
+  const existing = new Map(db.branches.map((z) => [z.id, z]))
+  db.branches = baseBranches.map((z) => {
+    const current = existing.get(z.id)
+    return { ...z, enabled: current?.enabled ?? true, ...(current?.week ? { week: current.week } : {}) }
+  })
+  for (const u of db.users)
+    if (u.job === 11) u.sites = db.branches.filter((z) => z.enabled).map((z) => z.id)
+}
 export const uid = () => crypto.randomUUID()
 export const iso = (month: string, n: number) => month + '-' + String(n).padStart(2, '0')
 export const sk = (b: number, j: number, m: string) => [b, j, m].join('/')

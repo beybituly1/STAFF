@@ -1,8 +1,9 @@
 'use client'
 import { PasswordEditor } from './recovery'
 import { RecoveryInbox } from './recovery-inbox'
-import { BranchCover, HoursCard } from './branch-info'
-import { shiftTime, guestTime, official } from '../lib/boom/hours'
+import { BranchCover, HoursCard, Directory, ReferencePage, Contact } from './branch-info'
+import { references } from '../lib/boom/catalog'
+import { shiftTime } from '../lib/boom/hours'
 import { InstallHelp } from './install'
 
 import React, { useState, useRef, useEffect } from 'react'
@@ -1443,6 +1444,7 @@ export function App({
           </div>
           {branchLink(z.id)}
         </div>
+        <Contact id={z.id} />
         <HoursCard
           branch={z}
           today={TODAY}
@@ -2062,7 +2064,8 @@ export function App({
         <div className="hero short">
           <em>Алматы · Пилот</em>
           <b>
-            {orgs.length} {t('филиалов', 'филиал')}
+            {orgs.length}{' '}
+            {t(orgs.length % 10 === 1 && orgs.length % 100 !== 11 ? 'филиал' : 'филиалов', 'филиал')}
           </b>
           <span>
             {db.users.length - 1} {t('аккаунтов', 'аккаунт')}
@@ -2529,44 +2532,40 @@ export function App({
             {reviews(arg)}
           </>
         )
+      case 'reference': {
+        const location = references.find((n) => n.id === +arg)
+        return location ? (
+          <>
+            {top(t('Справочная точка', 'Анықтама'))}
+            <ReferencePage site={location} today={TODAY} kk={kk} t={t} />
+          </>
+        ) : null
+      }
       case 'branches':
         return (
           <>
             {top(t('Филиалы', 'Филиалдар'))}
             {search(t('Название или адрес', 'Аты не мекенжайы'))}
-            <p>
-              {t(
-                'Сегодня по времени Алматы. Звёздочкой отмечены предварительные часы.',
-                'Алматы уақыты. Жұлдызша алдын ала уақытты көрсетеді.',
-              )}
-            </p>
-            {navs([t('Все', 'Барлығы'), t('Избранные', 'Таңдаулылар')])}
-            {orgs
-              .filter((a) => matches(a.name + ' ' + a.address) && (!tab || me.fav.includes(a.id)))
-              .map((a) => (
-                <div className="panel pad row" key={a.id}>
-                  <button className="grow" onClick={() => go('branch~' + a.id)}>
-                    {a.id === 3 && (
-                      <img className="megaMini" src="/art/mega/76.webp" alt="" loading="lazy" />
-                    )}
-                    <strong>{a.name}</strong>
-                    <div className="minor">{a.address}</div>
-                    <div className="branchInfo">
-                      {t('Гости', 'Қонақтар')} · {guestTime(a, TODAY, kk)}
-                    </div>
-                    <div className="minor">
-                      {t('Смена', 'Ауысым')} · {hours(a.id)}
-                      {!a.week && !official(a.id) && a.id !== 18 ? ' *' : ''}
-                    </div>
-                  </button>
-                  <button className="link" onClick={() => favorite(a.id)} aria-label="Избранное">
-                    <Heart size={20} fill={me.fav.includes(a.id) ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-              ))}
-            {tab === 1 &&
-              !me.fav.length &&
-              empty(t('Добавьте филиал в избранное', 'Таңдаулыға филиал қосыңыз'))}
+            {tab !== 2 && (
+              <p className="directoryIntro">
+                {t(
+                  'Сегодня по времени Алматы. Смена начинается за 30 минут до открытия.',
+                  'Алматы уақыты. Ауысым ашылуға 30 минут қалғанда басталады.',
+                )}
+              </p>
+            )}
+            {navs([t('Все', 'Барлығы'), t('Избранные', 'Таңдаулылар'), t('Справка', 'Анықтама')])}
+            <Directory
+              orgs={orgs}
+              tab={tab}
+              fav={me.fav}
+              open={(id) => go((references.some((s) => s.id === id) ? 'reference~' : 'branch~') + id)}
+              favorite={favorite}
+              matches={matches}
+              t={t}
+              kk={kk}
+              today={TODAY}
+            />
           </>
         )
       case 'detail':
@@ -2816,13 +2815,27 @@ export function App({
               open={() => go('recoverTeam')}
             />
           )}
+          {view === 'home' && online.pin && online.pinLength === 6 && (
+            <button className="warm setupQuick row" onClick={() => go('security')}>
+              <KeyRound size={21} />
+              <span className="grow">
+                <strong>{t('Перейти на PIN из 4 цифр', '4 санды PIN-ге ауысу')}</strong>
+                <small>
+                  {t('Пока работает прежний PIN из 6 цифр', 'Әзірге 6 санды ескі PIN жарамды')}
+                </small>
+              </span>
+            </button>
+          )}
           {view === 'home' && !online.pin && !online.face && (
             <button className="warm setupQuick row" onClick={() => go('security')}>
               <KeyRound size={21} />
               <span className="grow">
                 <strong>{t('Настроить быстрый вход', 'Жылдам кіруді баптау')}</strong>
                 <small>
-                  {t('PIN или Face ID при каждом открытии', 'Әр ашқанда PIN немесе Face ID')}
+                  {t(
+                    'PIN из 4 цифр или биометрия через 10 минут',
+                    '10 минуттан кейін PIN немесе биометрия',
+                  )}
                 </small>
               </span>
               <Right size={18} />
