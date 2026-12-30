@@ -1,4 +1,5 @@
 'use client'
+import { InstallHelp } from './install'
 
 import React, { useState, useRef, useEffect } from 'react'
 
@@ -2245,6 +2246,7 @@ export function App({ online, exit }: { online: Session; exit: string }) {
             <div className="row">{exitButton}</div>
           </div>
         )}
+        {self && <InstallHelp kk={kk} />}
         {u.job < 7 && reviews(u.id)}
       </>
     )

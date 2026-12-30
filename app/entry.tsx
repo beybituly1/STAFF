@@ -1,4 +1,5 @@
 'use client'
+import { InstallHelp } from './install'
 import { useState, useEffect, useRef } from 'react'
 import { Eye, EyeOff, Languages, Fingerprint, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react'
 import {
@@ -398,6 +399,7 @@ export default function Entry({ login, exit }: { login: string; exit: string }) 
               {warn}
             </div>
           )}
+          {(step === 'login' || step === 'pin') && <InstallHelp kk={kk} />}
           <details className="privacy">
             <summary>{t('Какие данные сохраняются', 'Қандай деректер сақталады')}</summary>
             <p>

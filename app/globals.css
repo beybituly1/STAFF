@@ -1785,3 +1785,43 @@ input.pinField[type='password'] {
     font-size: 13px;
   }
 }
+.phoneInstall {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+}
+.phoneInstall summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  list-style: none;
+  color: var(--car);
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 36px;
+}
+.phoneInstall summary::-webkit-details-marker {
+  display: none;
+}
+.phoneInstall summary svg:last-child {
+  margin-inline-start: auto;
+}
+.phoneInstall[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.phoneInstall .stack {
+  padding: 8px 0 4px;
+  gap: 11px;
+}
+.phoneInstall p {
+  font-size: 14px;
+  color: #70564a;
+}
+.phoneInstall b {
+  color: var(--ink);
+}
+.phoneInstall p:last-child {
+  font-size: 13px;
+}
+.authStack .phoneInstall {
+  margin-bottom: -7px;
+}
