@@ -242,7 +242,10 @@ export async function POST(request: Request) {
       })
     if (startup) return send({ ...session(data, actor), ...quick, unlockKey: auth.resumed() })
     if (op === 'beginMove') {
-      check(env.STAFF_RELOCATION_KEY && profile.id === input.account, 'Перенос пока недоступен.')
+      check(
+        env.STAFF_RELOCATION_KEY && wid === 1 && isPlatform(data, actor) && profile.id === input.account,
+        'Перенос пока недоступен.',
+      )
       await auth.confirmPassword(actor.key, input.password)
       return send({ ticket: await issueMove(env.STAFF_RELOCATION_KEY, actor.key) })
     }

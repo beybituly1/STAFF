@@ -2370,7 +2370,8 @@ export function App({
             {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
-            {rowLink(t('Перейти в новый STAFF', 'Жаңа STAFF жүйесіне өту'), 'relocate', ArrowUpRight)}
+            {platform &&
+              rowLink(t('Перейти в новый STAFF', 'Жаңа STAFF жүйесіне өту'), 'relocate', ArrowUpRight)}
             {platform && rowLink(t('Личный вход STAFF', 'STAFF жеке кіру'), 'secret', KeyRound)}
             {platform && rowLink(t('Доступ компаний', 'Компанияларға кіру'), 'licenses', Cal)}
             {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
