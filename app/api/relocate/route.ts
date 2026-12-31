@@ -1,3 +1,4 @@
+import { removePilotTests } from './cleanup'
 import { env } from 'cloudflare:workers'
 import type { Data } from '../../../lib/boom/team'
 export const dynamic = 'force-dynamic'
@@ -34,9 +35,19 @@ export async function POST(req: Request) {
     false,
     ['verify'],
   )
-  if (!(await crypto.subtle.verify('HMAC', verifier, bytes(proof), utf.encode('STAFF-D1:' + time))))
+  const selection = req.headers.get('x-staff-cleanup')
+  const action = selection ? 'CLEAN-PILOT-26:' + selection + ':' : 'STAFF-D1:'
+  if (!(await crypto.subtle.verify('HMAC', verifier, bytes(proof), utf.encode(action + time))))
     return denied()
-  const [work, profiles] = await db.batch<Record<string,unknown>>([
+  if (selection) {
+    try {
+      await removePilotTests(db, selection)
+      return new Response(null, { status: 204 })
+    } catch {
+      return new Response(null, { status: 409 })
+    }
+  }
+  const [work, profiles] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT id,revision,payload FROM workspace ORDER BY id'),
     db.prepare('SELECT actor,companies FROM staff_login ORDER BY actor'),
   ])
