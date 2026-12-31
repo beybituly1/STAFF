@@ -1,4 +1,4 @@
-import { permissions, group, type DB, type Account } from './model'
+import { logForBranch, permissions, group, type DB, type Account } from './model'
 import { sees } from './actions'
 export const isValidInvite = (d: DB, x: DB['invites'][number]) =>
   !x.used &&
@@ -86,8 +86,7 @@ export function project(d: DB, p: Account): DB {
     stages,
     votes,
     logs: d.logs.filter(
-      (line) =>
-        owner || (p.job >= 7 && p.sites.some((b) => line.endsWith(' · ' + d.branches[b - 1].name))),
+      (line) => owner || (p.job >= 7 && p.sites.some((b) => logForBranch(d, b, line))),
     ),
   }
 }

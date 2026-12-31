@@ -84,6 +84,19 @@ export type DB = {
 export const baseBranches: Branch[] = directory
   .filter((s) => !s.infoOnly)
   .map(({ id, name, address, lat, lon }) => ({ id, name, address, lat, lon, enabled: true }))
+  .sort((a, b) => a.id - b.id)
+
+// Reference-only IDs are reserved. Never infer the branch from its position in the list.
+export const findBranch = (db: DB, id: number) => db.branches.find((z) => z.id === id)
+export function branchById(db: DB, id: number) {
+  const z = findBranch(db, id)
+  check(z, 'Проверьте филиал')
+  return z
+}
+
+// Older decision records store the original 4YOU name as text.
+export const logForBranch = (db: DB, id: number, line: string) =>
+  line.endsWith(' · ' + branchById(db, id).name) || (id === 4 && line.endsWith(' · ЖК 4YOU'))
 
 // Keep work IDs stable. Four directory-only locations never enter the team or scheduling model.
 export function syncBranches(db: DB) {
@@ -135,7 +148,7 @@ export const allowed = (db: DB, r: Request, p: Account) => {
     s.job === p.job &&
     r.allowed.includes(p.base) &&
     s.day >= (db.today ?? DEMO_DAY) &&
-    db.branches[s.b - 1].enabled
+    branchById(db, s.b).enabled
   )
 }
 export const staff = (db: DB, s: Shift) => db.users.filter((p) => canManage(p, s))
@@ -159,9 +172,9 @@ export function createPost(
     db.shifts.some(
       (x) => x.id === s.id && x.day === s.day && x.job === s.job && x.b === s.b && x.uid === s.uid,
     ) &&
-      db.branches[s.b - 1].enabled &&
+      branchById(db, s.b).enabled &&
       sites.length &&
-      sites.every((id) => db.branches[id - 1]?.enabled),
+      sites.every((id) => findBranch(db, id)?.enabled),
     'Выберите действующие филиалы',
   )
   check(
@@ -195,7 +208,7 @@ export function createPost(
           ((u.ready && db.wishes[u.id + ':' + s.day] !== 'off') || db.available[u.id + ':' + s.day]),
       )
       .map((u) => u.id),
-    (urgent ? 'Срочно! ' : '') + db.branches[s.b - 1].name + ' · ' + s.day + ' · ' + jobTitles[s.job],
+    (urgent ? 'Срочно! ' : '') + branchById(db, s.b).name + ' · ' + s.day + ' · ' + jobTitles[s.job],
     r.id,
   )
   return r
@@ -302,7 +315,7 @@ export function decide(db: DB, p: Account, r: Request, ok: boolean, reason = '')
     notify(
       db,
       [r.by, u.id],
-      'Подтверждено · ' + s.day + ' · ' + db.branches[s.b - 1].name + ' · ' + u.name,
+      'Подтверждено · ' + s.day + ' · ' + branchById(db, s.b).name + ' · ' + u.name,
       r.id,
       u.id,
     )
@@ -326,12 +339,12 @@ export function decide(db: DB, p: Account, r: Request, ok: boolean, reason = '')
       ' · ' +
       s.day +
       ' · ' +
-      db.branches[s.b - 1].name,
+      branchById(db, s.b).name,
   )
 }
 export function invite(db: DB, p: Account, b: number, j: number) {
   check(
-    p.active && p.sites.includes(b) && permissions(p.job).includes(j) && db.branches[b - 1].enabled,
+    p.active && p.sites.includes(b) && permissions(p.job).includes(j) && branchById(db, b).enabled,
     'Недостаточно прав',
   )
   let code: string
@@ -391,7 +404,7 @@ export function setManagerSites(db: DB, p: Account, managerId: string, sites: nu
   )
   const selected = [...new Set(sites)]
   check(
-    selected.length && selected.every((n) => p.sites.includes(n) && db.branches[n - 1]?.enabled),
+    selected.length && selected.every((n) => p.sites.includes(n) && findBranch(db, n)?.enabled),
     'Выберите хотя бы один действующий филиал',
   )
   manager.sites = selected
@@ -399,6 +412,6 @@ export function setManagerSites(db: DB, p: Account, managerId: string, sites: nu
   notify(
     db,
     [managerId],
-    'Назначенные точки · ' + selected.map((n) => db.branches[n - 1].name).join(', '),
+    'Назначенные точки · ' + selected.map((n) => branchById(db, n).name).join(', '),
   )
 }

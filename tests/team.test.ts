@@ -69,10 +69,10 @@ import { eraseProfile } from '../lib/boom/account'
 import { arrival, shiftTime, guestTime, validateWeek, standardWeek } from '../lib/boom/hours'
 test('Opening, arrival and closing times depend on the Almaty work date', () => {
   const d = emptyTeam().db
-  const z = (id: number) => d.branches[id - 1]
+  const z = (id: number) => branchById(d, id)
   assert.equal(guestTime(z(3), '2027-01-11', false), '10:00 – 00:00')
   assert.equal(shiftTime(z(3), '2027-01-11', false), '09:30 – 00:00')
-  const early = [1, 2, 4, 5, 11, 16, 18]
+  const early = [1, 2, 4, 5, 11, 16, 18, 26]
   for (const branch of d.branches) {
     const open = early.includes(branch.id)
       ? '08:00'
@@ -161,17 +161,27 @@ test('Recovery approval follows the department, assigned site and reporting line
 })
 
 import { readFileSync, existsSync } from 'node:fs'
-import { directory, references, photoUrl, coverUrl, guestSlot, sourceUrl } from '../lib/boom/catalog'
-import { syncBranches } from '../lib/boom/model'
+import {
+  directory,
+  references,
+  photoUrl,
+  coverUrl,
+  guestSlot,
+  sourceUrl,
+  locationById,
+  mapUrl,
+} from '../lib/boom/catalog'
+import { syncBranches, branchById } from '../lib/boom/model'
 import { awayClock, canResume, lockDelay } from '../lib/boom/lock'
-test('All 25 pages match the dated Coffee Boom source snapshot, including weekend closures and missing galleries', () => {
+test('All 26 locations match their Coffee Boom and 2GIS sources, including weekend closures and missing galleries', () => {
   const sources = JSON.parse(readFileSync('public/art/branches/sources.json', 'utf8'))
-  assert.equal(directory.length, 25)
+  assert.equal(directory.length, 26)
+  assert.equal(new Set(directory.map((s) => s.id)).size, 26)
   assert.equal(references.length, 4)
   assert.equal(directory.flatMap((s) => s.photos).length, 143)
   assert.deepEqual(
     directory.filter((s) => !s.photos.length).map((x) => x.id),
-    [2, 22, 23],
+    [2, 26, 22, 23],
   )
   for (const site of directory) {
     const src = sources[site.id - 1]
@@ -188,7 +198,7 @@ test('All 25 pages match the dated Coffee Boom source snapshot, including weeken
     for (const id of site.photos) assert(existsSync('public' + photoUrl(site.id, id)))
     if (site.photos.length) assert(existsSync('public' + coverUrl(site.id)))
   }
-  assert.equal(directory[20].phone?.slice(-4), '8999')
+  assert.equal(locationById(21)?.phone?.slice(-4), '8999')
   assert.equal(guestSlot(references[0], 5)?.[1], '18:00')
   assert.equal(guestSlot(references[2], 6), null)
   assert.equal(guestSlot(references[3], 5), null)
@@ -200,8 +210,8 @@ test('Existing pilot gets only the operating Moskva, retaining assignments and m
     ...profile,
     code: change(data, owner, { kind: 'invite', job: 10, b: 3 }),
   })
-  data.db.branches.pop()
-  p.sites.pop()
+  data.db.branches = data.db.branches.filter((z) => z.id < 21)
+  p.sites = p.sites.filter((n) => n < 21)
   const old = standardWeek(3)!
   old[1] = { opens: '09:45', closes: '23:40' }
   data.db.branches[2].week = old
@@ -209,7 +219,7 @@ test('Existing pilot gets only the operating Moskva, retaining assignments and m
   syncBranches(data.db)
   assert.deepEqual(
     data.db.branches.map((b) => b.id),
-    Array.from({ length: 21 }, (_, i) => i + 1),
+    [...Array.from({ length: 21 }, (_, i) => i + 1), 26],
   )
   assert.equal(data.db.branches[20].name, 'Moskva Metropolitan')
   assert.deepEqual(
@@ -225,6 +235,66 @@ test('Existing pilot gets only the operating Moskva, retaining assignments and m
     assert.throws(() => change(data, owner, { kind: 'branchHours', b: site.id, week: old }))
     assert.equal(standardWeek(site.id), undefined)
   }
+})
+test('4YOU-1 keeps its historic shifts while 4YOU-2 schedules and approves its own cross-branch replacement', () => {
+  const data = emptyTeam(),
+    db = data.db
+  db.today = '2030-01-01'
+  const root = enroll(data, owner, profile)
+  const add = (b: number, by: typeof owner, to: typeof owner, job: number) =>
+    enroll(data, to, { ...profile, code: change(data, by, { kind: 'invite', b, job }) })
+  db.branches = db.branches.filter((z) => z.id !== 26)
+  root.sites = root.sites.filter((n) => n !== 26)
+  const old = branchById(db, 4)
+  old.name = 'ЖК 4YOU'
+  old.week = standardWeek(4)!
+  old.week[0].opens = '08:45'
+  add(4, owner, manager, 10)
+  add(4, manager, lead, 7)
+  const worker = add(4, lead, waiter, 0)
+  db.shifts.push({ id: 'existing', uid: worker.id, b: 4, job: 0, day: '2030-01-02' })
+  db.logs.push('Администратор · подтверждено · 2029-12-31 · ЖК 4YOU')
+  syncBranches(db)
+  syncBranches(db)
+  assert.equal(branchById(db, 4).name, 'ЖК 4YOU-1')
+  assert.equal(branchById(db, 4).week?.[0].opens, '08:45')
+  assert.equal(branchById(db, 26).name, 'ЖК 4YOU-2')
+  assert.equal(branchById(db, 26).week, undefined)
+  assert.equal(mapUrl(branchById(db, 4)), 'https://2gis.kz/almaty/firm/70000001054629777')
+  assert.equal(mapUrl(branchById(db, 26)), 'https://2gis.kz/almaty/firm/70000001069315694')
+  assert.equal(session(data, manager).db?.logs.length, 1)
+  assert.throws(() => change(data, manager, { kind: 'invite', b: 26, job: 7 }))
+  const admin = { key: 'admin-26', owner: false },
+    second = { key: 'waiter-26', owner: false }
+  add(26, owner, outsider, 10)
+  assert.equal(session(data, outsider).db?.logs.length, 0)
+  add(26, outsider, admin, 7)
+  const local = add(26, admin, second, 0)
+  const day = '2030-01-07',
+    key = '26/7/2030-01'
+  change(data, admin, { kind: 'assign', target: local.id, b: 26, day, on: true })
+  change(data, admin, { kind: 'submit', key })
+  change(data, second, { kind: 'vote', key, ok: true, body: '' })
+  change(data, admin, { kind: 'publish', key })
+  const posted = db.shifts.find((s) => s.b === 26)!
+  const ref = change(data, second, {
+    kind: 'request',
+    shift: posted.id,
+    sites: [4, 26],
+    memo: '',
+    urgent: true,
+    exchange: false,
+  })
+  change(data, waiter, { kind: 'apply', ref })
+  change(data, second, { kind: 'select', ref, candidate: worker.id })
+  assert.throws(() => change(data, lead, { kind: 'decide', ref, ok: true }))
+  change(data, admin, { kind: 'decide', ref, ok: true })
+  assert.equal(posted.uid, worker.id)
+  assert.equal(posted.b, 26)
+  assert.equal(worker.base, 4)
+  assert.deepEqual(db.shifts[0], { id: 'existing', uid: worker.id, b: 4, job: 0, day: '2030-01-02' })
+  assert.equal(session(data, outsider).db?.logs.length, 1)
+  assert.equal(session(data, manager).db?.logs.length, 1)
 })
 test('Ten minutes away even across suspended timers, repeated hide and immediate return', () => {
   const clock = awayClock()

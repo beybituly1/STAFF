@@ -90,6 +90,7 @@
   {
     "id": 4,
     "site": 84,
+    "map": "https://2gis.kz/almaty/firm/70000001054629777",
     "name": "В ЖК 4you",
     "address": "Алматы, ул. Розыбакиева, 310а",
     "source": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-4you/",
@@ -685,5 +686,25 @@
       "292": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/292/292.0x350@jpg.webp",
       "293": "https://coffeeboom.kz/wa-data/public/cfboom/images/75/00/00/293/293.0x350@jpg.webp"
     }
+  },
+  {
+    "id": 26,
+    "site": null,
+    "name": "ЖК 4YOU-2",
+    "address": "Алматы, улица Радостовца, 280 к4",
+    "source": "https://2gis.kz/almaty/firm/70000001069315694",
+    "phone": "+7(708) 700-4007",
+    "lat": 43.208574,
+    "lon": 76.896379,
+    "hours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "photos": {}
   }
 ]

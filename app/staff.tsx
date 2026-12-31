@@ -2,7 +2,7 @@
 import { PasswordEditor } from './recovery'
 import { RecoveryInbox } from './recovery-inbox'
 import { BranchCover, HoursCard, Directory, ReferencePage, Contact } from './branch-info'
-import { references } from '../lib/boom/catalog'
+import { references, directory, mapUrl } from '../lib/boom/catalog'
 import { shiftTime } from '../lib/boom/hours'
 import { InstallHelp } from './install'
 
@@ -53,6 +53,8 @@ import {
 } from 'lucide-react'
 import {
   jobTitles,
+  branchById,
+  logForBranch,
   group,
   permissions,
   iso,
@@ -190,7 +192,7 @@ export function App({
   const [since, setSince] = useState(''),
     [site, Site] = useState(0)
   const b = me.sites.includes(site) ? site : me.base
-  const branch = (n: number) => db.branches[n - 1]
+  const branch = (n: number) => branchById(db, n)
   const user = (i: string) => db.users.find((u) => u.id === i)!
   const role = (j: number) => (kk ? kkTitles : ruTitles)[j]
   const pretty = (day: string, weekday = false) =>
@@ -234,7 +236,11 @@ export function App({
   const queue = db.requests.filter((r) => managed(getShift(r)) && r.state === 'pending')
   const team = db.users.filter((p) => p.base === b && jobs.includes(p.job) && p.active)
   const sessions = db.notes.filter((n) => n.to === me.id)
-  const orgs = db.branches.filter((z) => z.enabled)
+  const bySite = new Map(db.branches.map((z) => [z.id, z]))
+  const orgs = directory.flatMap(({ id }) => {
+    const z = bySite.get(id)
+    return z?.enabled ? [z] : []
+  })
   const pending = (s: Shift) =>
     db.requests.find((r) => (r.shift === s.id || r.returnShift === s.id) && live(r))
   const market = db.requests
@@ -494,12 +500,7 @@ export function App({
     </button>
   )
   const branchLink = (n: number) => (
-    <a
-      className="link"
-      target="_blank"
-      rel="noreferrer"
-      href={'https://2gis.kz/almaty/search/' + encodeURIComponent(branch(n).address)}
-    >
+    <a className="link" target="_blank" rel="noreferrer" href={mapUrl(branch(n))}>
       <Navigation size={16} />
       2ГИС
       <ArrowUpRight size={14} />
@@ -2057,6 +2058,11 @@ export function App({
     )
   }
   function ownerHome() {
+    const rules = new Intl.PluralRules('ru')
+    const plural = (n: number, one: string, few: string, many: string) => {
+      const form = rules.select(n)
+      return form === 'one' ? one : form === 'few' ? few : many
+    }
     return (
       <>
         <h1>Staff Boom</h1>
@@ -2064,11 +2070,11 @@ export function App({
         <div className="hero short">
           <em>Алматы · Пилот</em>
           <b>
-            {orgs.length}{' '}
-            {t(orgs.length % 10 === 1 && orgs.length % 100 !== 11 ? 'филиал' : 'филиалов', 'филиал')}
+            {orgs.length} {t(plural(orgs.length, 'филиал', 'филиала', 'филиалов'), 'филиал')}
           </b>
           <span>
-            {db.users.length - 1} {t('аккаунтов', 'аккаунт')}
+            {db.users.length - 1}{' '}
+            {t(plural(db.users.length - 1, 'аккаунт', 'аккаунта', 'аккаунтов'), 'аккаунт')}
           </span>
         </div>
         <button className="btn" onClick={() => go('team', true)}>
@@ -2619,13 +2625,13 @@ export function App({
             <>
               {top(t('История решений', 'Шешімдер тарихы'))}
               {db.logs
-                .filter((s) => owner || me.sites.some((k) => s.endsWith(' · ' + branch(k).name)))
+                .filter((s) => owner || me.sites.some((k) => logForBranch(db, k, s)))
                 .map((s, i) => (
                   <div className="panel pad" key={i}>
                     {s}
                   </div>
                 ))}
-              {!db.logs.some((s) => owner || me.sites.some((k) => s.endsWith(' · ' + branch(k).name))) &&
+              {!db.logs.some((s) => owner || me.sites.some((k) => logForBranch(db, k, s))) &&
                 empty(t('Решений пока нет', 'Шешім жоқ'))}
             </>
           )
@@ -2894,7 +2900,8 @@ function BranchMap({
       x.scrollTo(center - x.clientWidth / 2, xy(z).top - x.clientHeight / 2)
     }
   }, [scale, selected])
-  let pins = branches.filter((a) => requests.some((q) => getShift(q).b === a.id) || a.id === mine)
+  const pins = branches.filter((a) => requests.some((q) => getShift(q).b === a.id) || a.id === mine)
+  const both4You = pins.some((p) => p.id === 4) && pins.some((p) => p.id === 26)
   return (
     <>
       <div className="map">
@@ -2921,7 +2928,11 @@ function BranchMap({
             {pins.map((a) => (
               <button
                 key={a.id}
-                className={'marker ' + (selected === a.id ? 'focused' : '')}
+                className={
+                  'marker ' +
+                  (selected === a.id ? 'focused' : '') +
+                  (both4You && a.id === 26 ? ' below' : '')
+                }
                 style={xy(a)}
                 onClick={() => set(a.id)}
               >

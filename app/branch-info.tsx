@@ -29,6 +29,7 @@ import {
   coverUrl,
   photoUrl,
   sourceUrl,
+  mapUrl,
   guestSlot,
   references,
 } from '../lib/boom/catalog'
@@ -73,6 +74,13 @@ export function Directory({
       [
         s.name,
         s.address,
+        ...(s.name.includes('4YOU-')
+          ? [
+              s.name.replace('4YOU', '4U'),
+              s.name.replace('4YOU-', '4U '),
+              s.name.replace('4YOU-', '4YOU '),
+            ]
+          : []),
         locationById(s.id)?.phone,
         s.id === 21 ? 'Москва Москва Метрополитан' : '',
       ].join(' '),
@@ -179,12 +187,7 @@ export function ReferencePage({
           <MapPin size={17} />
           {site.address}
         </span>
-        <a
-          className="link"
-          href={'https://2gis.kz/almaty/search/' + encodeURIComponent(site.address)}
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a className="link" href={mapUrl(site)} target="_blank" rel="noreferrer">
           2ГИС
         </a>
       </div>
@@ -338,7 +341,9 @@ export function HoursCard({
     <section className="panel pad stack hoursCard">
       <div className="between">
         <h3>{t('Сегодня', 'Бүгін')}</h3>
-        <span className="minor">{z.week ? t('От руководителя', 'Басшыдан') : 'Coffee Boom'}</span>
+        <span className="minor">
+          {z.week ? t('От руководителя', 'Басшыдан') : site?.slug ? 'Coffee Boom' : '2ГИС'}
+        </span>
       </div>
       {slot ? (
         <>
@@ -393,7 +398,9 @@ export function HoursCard({
       )}
       {source && (
         <a className="meta scheduleSource" href={source} target="_blank" rel="noreferrer">
-          {t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')}
+          {site?.slug
+            ? t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')
+            : t('Часы работы в 2ГИС', '2ГИС-тегі жұмыс уақыты')}
           <ExternalLink size={15} />
         </a>
       )}
@@ -455,7 +462,9 @@ export function HoursCard({
               disabled={busy}
               onClick={() => edit(standardWeek(z.id))}
             >
-              {t('Подставить часы Coffee Boom', 'Coffee Boom уақытын қою')}
+              {site?.slug
+                ? t('Подставить часы Coffee Boom', 'Coffee Boom уақытын қою')
+                : t('Подставить часы из 2ГИС', '2ГИС уақытын қою')}
             </button>
           )}
           <div className="split">

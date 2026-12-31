@@ -1,4 +1,4 @@
-// Official Coffee Boom Almaty locations. The Staff Boom IDs are stable across releases.
+// Almaty locations verified via Coffee Boom or the individual 2GIS listing. The Staff Boom IDs are stable across releases.
 // Individual pages, seven-day schedules and source image URLs are in public/art/branches/sources.json.
 export type Location = {
   id: number
@@ -6,13 +6,12 @@ export type Location = {
   address: string
   lat: number
   lon: number
-  slug: string
   daily: [string, string]
   weekend?: [string, string] | null
   photos: number[]
   phone?: string
   infoOnly?: boolean
-}
+} & ({ slug: string; gisId?: string } | { slug?: never; gisId: string })
 export const directory: Location[] = [
   {
     id: 1,
@@ -49,14 +48,26 @@ export const directory: Location[] = [
   },
   {
     id: 4,
-    name: 'ЖК 4YOU',
+    name: 'ЖК 4YOU-1',
+    gisId: '70000001054629777',
     address: 'Розыбакиева, 310А',
-    lat: 43.208685,
-    lon: 76.894998,
+    lat: 43.208728,
+    lon: 76.894126,
     slug: 'v-zhk-4you',
     daily: ['08:00', '00:00'],
     photos: [324, 325, 326, 327, 328, 329, 330],
     phone: '+7(777) 200-0700',
+  },
+  {
+    id: 26,
+    name: 'ЖК 4YOU-2',
+    address: 'Радостовца, 280 к4',
+    lat: 43.208574,
+    lon: 76.896379,
+    gisId: '70000001069315694',
+    daily: ['08:00', '00:00'],
+    photos: [],
+    phone: '+7(708) 700-4007',
   },
   {
     id: 5,
@@ -294,7 +305,14 @@ export const directory: Location[] = [
   },
 ]
 export const locationById = (id: number) => directory.find((s) => s.id === id)
-export const sourceUrl = (s: Location) => 'https://coffeeboom.kz/ru/cf/coffeeshops/' + s.slug + '/'
+export const mapUrl = (s: Pick<Location, 'id' | 'address'>) => {
+  const firm = locationById(s.id)?.gisId
+  return firm
+    ? 'https://2gis.kz/almaty/firm/' + firm
+    : 'https://2gis.kz/almaty/search/' + encodeURIComponent(s.address)
+}
+export const sourceUrl = (s: Location) =>
+  s.slug ? 'https://coffeeboom.kz/ru/cf/coffeeshops/' + s.slug + '/' : mapUrl(s)
 export const coverUrl = (id: number) => '/art/branches/' + id + '-mini.webp'
 export const photoUrl = (id: number, photo: number) =>
   id === 3 ? '/art/mega/' + photo + '.webp' : '/art/branches/' + id + '-' + photo + '.webp'

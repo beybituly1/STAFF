@@ -54,7 +54,15 @@ await owner('test-owner')
 let state = await owner('entry', { legacy: true })
 if (state.screen) state = await owner('register', { ...form, phone: '+77000000000', legacy: true })
 assert.equal(state.db.users.find((p) => p.id === state.id).job, 11)
-console.log('OK — owner carryover, no anonymous roster or role claim')
+assert.deepEqual(
+  state.db.branches.filter((b) => b.name.includes('4YOU')).map((b) => [b.id, b.name]),
+  [
+    [4, 'ЖК 4YOU-1'],
+    [26, 'ЖК 4YOU-2'],
+  ],
+)
+assert.equal(state.db.branches.length, 22)
+console.log('OK — owner carryover, two 4YOU sites, no anonymous roster or role claim')
 async function invite() {
   state = await owner('state')
   return (

@@ -1,4 +1,14 @@
-import { check, live, notify, staff, jobTitles, type DB, type Account, type Note } from './model'
+import {
+  branchById,
+  check,
+  live,
+  notify,
+  staff,
+  jobTitles,
+  type DB,
+  type Account,
+  type Note,
+} from './model'
 import type { Data, Actor } from './team'
 
 export function displayName(value: unknown) {
@@ -69,7 +79,7 @@ export function eraseProfile(data: Data, actor: Actor, id: string) {
           ' · ' +
           jobTitles[s.job] +
           ' · ' +
-          d.branches[s.b - 1].name,
+          branchById(d, s.b).name,
       )
     }
   }

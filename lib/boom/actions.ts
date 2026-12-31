@@ -6,6 +6,8 @@ import {
   type Account,
   type Request as Req,
   TODAY,
+  findBranch,
+  branchById,
   uid,
   check,
   createPost,
@@ -92,7 +94,7 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
     return u
   }
   const point = (b: number) => {
-    check(Number.isInteger(b) && d.branches[b - 1]?.enabled, 'Проверьте филиал')
+    check(Number.isInteger(b) && findBranch(d, b)?.enabled, 'Проверьте филиал')
     return b
   }
   const list = (ns: number[]) => {
@@ -129,7 +131,7 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
         [10, 11].includes(p.job) && p.sites.includes(site),
         'Изменять часы может управляющий своей точки или владелец',
       )
-      const z = d.branches[site - 1]
+      const z = branchById(d, site)
       const newWeek = validateWeek(c.week)
       if (JSON.stringify(newWeek) === JSON.stringify(standardWeek(z.id))) delete z.week
       else z.week = newWeek

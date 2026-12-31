@@ -1,4 +1,4 @@
-import { type DB, type Account, baseBranches, member, check, uid, notify } from './model'
+import { type DB, type Account, findBranch, baseBranches, member, check, uid, notify } from './model'
 import { displayName } from './account'
 import { applyCommand, type Command } from './actions'
 import { project, isValidInvite } from './projection'
@@ -54,7 +54,7 @@ export function enroll(
     const key = input.code.replace(/[\s-]/g, '').toUpperCase()
     const invite = d.invites.find((i) => i.code === key && isValidInvite(d, i))
     check(
-      invite && d.branches[invite.b - 1]?.enabled && invite.job < 11,
+      invite && findBranch(d, invite.b)?.enabled && invite.job < 11,
       'Приглашение неверно, истекло или уже использовано',
     )
     p = member(uid(), name, invite.job, invite.b)
