@@ -238,21 +238,7 @@ export function Recovery({
           >
             {t('Ввести резервный код', 'Қосалқы кодты енгізу')}
           </button>
-          <section className="ownerRecovery stack">
-            <h3 className="row">
-              <ShieldCheck size={19} />
-              {t('Владелец STAFF', 'STAFF иесі')}
-            </h3>
-            <p>
-              {t(
-                'Выбери тот аккаунт ChatGPT, с которого создана команда. Вводить старый пароль STAFF не нужно.',
-                'Топты құрған ChatGPT аккаунтын таңда. Бұрынғы STAFF құпиясөзі қажет емес.',
-              )}
-            </p>
-            <a className="btn" href={ownerLink} target="_top">
-              {t('Восстановить через ChatGPT', 'ChatGPT арқылы қалпына келтіру')}
-            </a>
-          </section>
+
           <form onSubmit={ask} className="stack loginForm">
             <h3 className="row">
               <KeyRound size={19} />

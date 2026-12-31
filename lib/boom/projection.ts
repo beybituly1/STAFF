@@ -10,7 +10,7 @@ export const isValidInvite = (d: DB, x: DB['invites'][number]) =>
     ))
 
 // Only return the parts of the roster, conversations and management data visible to this session.
-export function project(d: DB, p: Account): DB {
+export function project(d: DB, p: Account, formerMember?: string): DB {
   const id = p.id,
     owner = p.job === 11,
     memberOf = (site: number, dept: number) => p.sites.includes(site) && (p.job === 10 || p.job === dept)
@@ -46,7 +46,9 @@ export function project(d: DB, p: Account): DB {
     stages[k] = d.stages[k]
     for (const row of mine) if (d.votes[k + row.uid]) votes[k + row.uid] = d.votes[k + row.uid]
   }
-  const visibleUsers = d.users.filter((x) => x.active && (x.job !== 11 || owner))
+  const visibleUsers = d.users.filter(
+    (x) => x.active && (x.job !== 11 || owner || x.id === formerMember),
+  )
   const team = new Set(
     visibleUsers
       .filter((x) => x.id === id || (x.job < 7 && memberOf(x.base, group(x.job))))
@@ -61,7 +63,9 @@ export function project(d: DB, p: Account): DB {
     users: visibleUsers.map((x) =>
       x.id === id
         ? x
-        : { ...x, phone: team.has(x.id) || owner || x.base === p.base ? x.phone : '', fav: [] },
+        : x.job === 11
+          ? { ...x, phone: '', sites: [], fav: [], bio: '', langs: '', skills: '' }
+          : { ...x, phone: team.has(x.id) || owner || x.base === p.base ? x.phone : '', fav: [] },
     ),
     shifts: visibleShifts,
     requests: requests.map((r) => {

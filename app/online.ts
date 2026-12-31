@@ -15,6 +15,7 @@ export function forgetView() {
   epoch++
 }
 export type Session = {
+  platform?: boolean
   pin?: boolean
   pinLength?: 4 | 6
   face?: boolean

@@ -52,6 +52,7 @@ export async function summaries(db: D1Database, who: Actor, ids: number[]) {
     const info = data.db.company || pilot
     result.push({
       id: row.id,
+      ...(row.id === 1 && data.transfer && p.job === 11 ? { holdsPilot: true } : {}),
       name: info.name,
       city: info.city,
       until: data.db.company?.until,
@@ -166,6 +167,10 @@ export async function removeAll(db: D1Database, who: Actor, ids: number[]) {
     const data = unpack(row),
       me = findProfile(data, who)
     check(me, retry)
+    check(
+      !(id === 1 && data.transfer && me.job === 11),
+      'Сначала нужно передать управление Coffee Boom. Свяжитесь с владельцем STAFF.',
+    )
     if (id !== 1 && me.job === 11) {
       check(
         data.db.users.length === 1,

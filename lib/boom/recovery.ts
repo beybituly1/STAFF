@@ -1,6 +1,6 @@
 import { backupHash } from './workspaces'
 import { check, permissions, type Account } from './model'
-import { findProfile, type Actor, type Data } from './team'
+import { findProfile, isPlatform, type Actor, type Data } from './team'
 import { type credentials, validPassword } from './access'
 
 type Access = ReturnType<typeof credentials>
@@ -20,7 +20,7 @@ export function canRecover(lead: Account, employee: Account) {
     (lead.job === 11 || lead.sites.includes(employee.base))
   )
 }
-function newCode() {
+export function newCode() {
   let code = ''
   while (code.length < 8) {
     for (const b of crypto.getRandomValues(new Uint8Array(16))) {
@@ -32,6 +32,8 @@ function newCode() {
 }
 export function recovery(db: D1Database, auth: Access, data: Data) {
   const revision = data.db.revision
+  const canReset = (lead: Account, p: Account) =>
+    p.id !== data.transfer?.platformId && canRecover(lead, p)
   const byActor = (key: string) => findProfile(data, { key, owner: false })
   const loginByActor = (key: string) =>
     db.prepare('SELECT * FROM staff_login WHERE actor=?').bind(key).first<Login>()
@@ -77,7 +79,10 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
   }
   function ownerCheck(actor: Actor) {
     const p = byActor(actor.key)
-    check(actor.owner && p?.job === 11, 'Войдите через тот аккаунт ChatGPT, с которого создана команда.')
+    check(
+      p && actor.owner && isPlatform(data, actor),
+      'Войдите через тот аккаунт ChatGPT, с которого создана команда.',
+    )
     return p
   }
   async function ownerBegin(actor: Actor) {
@@ -128,14 +133,25 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     const now = Date.now()
     const owner = data.db.users.find((p) => p.job === 11)
     const ownerKey = Object.keys(data.links).find((k) => data.links[k] === owner?.id) || ''
+    const platformKey =
+      Object.keys(data.links).find((k) => data.links[k] === data.transfer?.platformId) || ''
     // The response is identical for unknown, owner, pending and eligible phone numbers.
     // An anonymous repeat request cannot cancel a code already issued to the employee.
     await db
       .prepare(
-        "INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,'resetRequest',?,? FROM staff_login WHERE phone=? AND actor<>? AND companies=? " +
+        "INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,'resetRequest',?,? FROM staff_login WHERE phone=? AND actor<>? AND actor<>? AND companies=? " +
           'ON CONFLICT(digest) DO UPDATE SET actor=excluded.actor,kind=excluded.kind,expires=excluded.expires,proof=excluded.proof,attempts=0 WHERE staff_grant.expires<=? OR staff_grant.attempts>=5',
       )
-      .bind(await digestFor(index), now + 60 * minute, crypto.randomUUID(), index, ownerKey, sole, now)
+      .bind(
+        await digestFor(index),
+        now + 60 * minute,
+        crypto.randomUUID(),
+        index,
+        ownerKey,
+        platformKey,
+        sole,
+        now,
+      )
       .run()
     return { accepted: true }
   }
@@ -152,7 +168,7 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     return {
       requests: rows.results.flatMap((row) => {
         const p = byActor(row.actor)
-        if (!p || !canRecover(lead, p)) return []
+        if (!p || !canReset(lead, p)) return []
         return [
           {
             id: p.id,
@@ -176,7 +192,7 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     const p = data.db.users.find((u) => u.id === input.target)
     check(
       p &&
-        canRecover(lead, p) &&
+        canReset(lead, p) &&
         typeof input.request === 'string' &&
         /^[a-f0-9-]{36}$/.test(input.request),
       'Заявка недоступна',
@@ -243,7 +259,7 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     }
     const p = byActor(row.actor),
       lead = data.db.users.find((u) => u.id === leadID)
-    check(p && lead && canRecover(lead, p), bad)
+    check(p && lead && canReset(lead, p), bad)
     return replace(
       row,
       password,

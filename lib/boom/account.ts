@@ -132,5 +132,8 @@ export function eraseProfile(data: Data, actor: Actor, id: string) {
   d.reviews = d.reviews.filter((r) => r.by !== id && r.target !== id)
   d.invites = d.invites.filter((i) => i.issuer !== id)
   d.users = d.users.filter((u) => u.id !== id)
+  if (data.transfer?.platformId === id || (!data.transfer && !d.company && p.job === 11))
+    delete data.privateAccess
+  if (data.transfer?.platformId === id) data.transfer.platformId = ''
   delete data.links[actor.key]
 }

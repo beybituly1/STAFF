@@ -4,7 +4,13 @@ import { applyCommand, type Command } from './actions'
 import { project, isValidInvite } from './projection'
 
 export type Actor = { key: string; owner: boolean }
-export type Data = { db: DB; links: Record<string, string> }
+// Server-only. The original STAFF owner keeps the same profile when the pilot changes hands.
+export type Data = {
+  db: DB
+  links: Record<string, string>
+  privateAccess?: string
+  transfer?: { at: number; platformId: string; formerMember?: string }
+}
 const cal = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Almaty',
   year: 'numeric',
@@ -35,6 +41,15 @@ export const emptyTeam = (): Data => ({
 })
 export const findProfile = (data: Data, actor: Actor) =>
   data.db.users.find((p) => p.active && p.id === data.links[actor.key])
+export function isPlatform(data: Data, actor: Actor) {
+  const p = findProfile(data, actor)
+  return (
+    !data.db.company &&
+    !!p &&
+    actor.key.startsWith('id_') &&
+    (data.transfer ? data.transfer.platformId === p.id : p.job === 11)
+  )
+}
 export function enroll(
   data: Data,
   actor: Actor,
@@ -45,7 +60,14 @@ export function enroll(
   check(input.consent === true, 'Подтвердите согласие на хранение данных')
   const name = displayName(input.name)
   let p: Account
-  if (actor.owner) {
+  if (actor.owner && data.transfer) {
+    check(
+      !data.db.company && !data.transfer.platformId && actor.key.startsWith('id_'),
+      'Этот аккаунт уже связан с STAFF',
+    )
+    p = member(uid(), name, 0, 3)
+    data.transfer.platformId = p.id
+  } else if (actor.owner) {
     check(!d.users.some((u) => u.job === 11), 'Владелец уже зарегистрирован')
     p = member(uid(), name, 11, d.company ? d.branches[0].id : 3)
     p.sites = d.branches.map((a) => a.id)
@@ -83,5 +105,10 @@ export function change(data: Data, actor: Actor, cmd: Command) {
 export function session(data: Data, actor: Actor, result = '') {
   const p = findProfile(data, actor)
   if (!p) return { join: true, owner: actor.owner }
-  return { id: p.id, db: project(data.db, p), result }
+  return {
+    id: p.id,
+    db: project(data.db, p, data.transfer?.formerMember),
+    platform: isPlatform(data, actor),
+    result,
+  }
 }

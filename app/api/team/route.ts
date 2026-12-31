@@ -15,9 +15,19 @@ import {
   removeAll,
   retry,
 } from '../../../lib/boom/workspaces'
+import { manageCoffee, claimCoffee } from '../../../lib/boom/transfer'
+import { openPrivate, createPrivate } from '../../../lib/boom/private-access'
 import { dayMs } from '../../../lib/boom/company'
 import { check } from '../../../lib/boom/model'
-import { emptyTeam, session, change, enroll, findProfile, type Data } from '../../../lib/boom/team'
+import {
+  emptyTeam,
+  session,
+  change,
+  enroll,
+  findProfile,
+  isPlatform,
+  type Data,
+} from '../../../lib/boom/team'
 
 export const dynamic = 'force-dynamic'
 const problem = (error: string, status: number) =>
@@ -40,7 +50,12 @@ export async function POST(request: Request) {
       op = input.op
     if (op === 'entry') auth.probe()
     if (op === 'checkBrowser') return send({ ready: auth.canPersist() })
+    if (op === 'privateUnlock') {
+      const row = await readRow(db, 1)
+      return send(await openPrivate(auth, row ? unpack(row) : emptyTeam(), input.code))
+    }
     if (op === 'logout' || op === 'lock') {
+      await auth.clear('door')
       await auth.clear('session')
       if (op === 'logout') {
         await auth.clear('pin')
@@ -59,13 +74,31 @@ export async function POST(request: Request) {
     )
     if (op === 'pause' || op === 'resume')
       return actor ? send({ ok: true }) : problem('Снова войдите в STAFF', 401)
+    if (op === 'claimCoffee' || op === 'claimCoffeeExisting') {
+      if (op === 'claimCoffeeExisting' && !actor) return problem('Войдите в аккаунт', 401)
+      const pilot = await readRow(db, 1)
+      check(pilot, 'Приглашение недоступно.')
+      return send(
+        await claimCoffee(
+          db,
+          auth,
+          unpack(pilot),
+          op === 'claimCoffeeExisting' ? (actor ?? undefined) : undefined,
+          input,
+        ),
+      )
+    }
     let login = false
     if (legacy || op === 'ownerReset') {
       const identity = await getChatGPTUser()
       check(identity, 'Вернитесь к входу и подтвердите прежний аккаунт через ChatGPT.')
+      if (identity.email.trim().toLowerCase() !== env.STAFF_OWNER_EMAIL.trim().toLowerCase()) {
+        if (startup) return send({ screen: 'unlinked' })
+        return problem('Доступ закрыт', 400)
+      }
       actor = {
         key: 'id_' + identity.userId,
-        owner: identity.email.trim().toLowerCase() === env.STAFF_OWNER_EMAIL.trim().toLowerCase(),
+        owner: true,
       }
     } else if (op === 'register' || op === 'registerCompany') {
       actor = { key: 'phone_' + crypto.randomUUID(), owner: false }
@@ -135,15 +168,23 @@ export async function POST(request: Request) {
     if (!actor) return problem('Снова войдите в STAFF', 401)
     const profile = findProfile(data, actor)
     if (op === 'ownerReset') return send(await reset.ownerFinish(actor, input))
+    if (legacy && profile && !isPlatform(data, actor))
+      return startup ? send({ screen: 'unlinked' }) : problem('Доступ закрыт', 400)
     if (legacy && startup) {
+      if (data.privateAccess && !(await auth.consumeDoor(actor.key, data.privateAccess)))
+        return send({ screen: 'private' })
       if (!profile) {
-        if (!actor.owner || data.db.users.some((p) => p.job === 11)) return send({ screen: 'unlinked' })
+        if (
+          !actor.owner ||
+          (data.transfer ? data.transfer.platformId : data.db.users.some((p) => p.job === 11))
+        )
+          return send({ screen: 'unlinked' })
         return send({ screen: 'owner' })
       }
       const linked = await db.prepare('SELECT 1 FROM staff_login WHERE actor=?').bind(actor.key).first()
       if (!linked) return send({ screen: 'link' })
       if (input.recover === true) {
-        if (!actor.owner || profile.job !== 11) return send({ screen: 'unlinked' })
+        if (!actor.owner || !isPlatform(data, actor)) return send({ screen: 'unlinked' })
         return send(await reset.ownerBegin(actor))
       }
       login = true
@@ -151,7 +192,10 @@ export async function POST(request: Request) {
     if (op === 'register') {
       await auth.byAddress('register', 35)
       check(input.consent === true, 'Подтвердите согласие на хранение данных')
-      if (legacy) check(actor.owner || profile, 'Для нового сотрудника нужен код приглашения')
+      check(
+        legacy && actor.owner && !ids.length && !data.privateAccess,
+        'Для нового сотрудника нужен код приглашения',
+      )
       let id = profile?.id
       if (!id) id = enroll(data, actor, input).id
       const { index, verifier } = await auth.makeLogin(input.phone, input.password)
@@ -216,9 +260,16 @@ export async function POST(request: Request) {
       check(saved.meta.changes === 1, retry)
       return send({ backupCode })
     }
+    if (['coffeeStart', 'coffeeStatus', 'coffeeConfirm', 'coffeeCancel'].includes(op)) {
+      return send(await manageCoffee(db, auth, data, actor, op, input))
+    }
+    if (op === 'privateCode') {
+      check(input.account === profile.id, 'Подтвердите свой профиль')
+      return send(await createPrivate(db, auth, data, actor, input.password))
+    }
     if (op === 'licenses' || op === 'extendCompany') {
       check(
-        wid === 1 && profile.job === 11 && actor.key.startsWith('id_') && profile.id === input.account,
+        wid === 1 && isPlatform(data, actor) && profile.id === input.account,
         'Доступ только у владельца STAFF',
       )
       if (op === 'licenses') {

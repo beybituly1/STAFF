@@ -166,7 +166,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     }
   }
   async function issue(
-    kind: 'session' | 'pin' | 'face',
+    kind: 'session' | 'pin' | 'face' | 'door',
     who: string,
     proof: string,
     ttl: number,
@@ -300,10 +300,10 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .prepare("DELETE FROM staff_grant WHERE digest=? AND kind='limit'")
       .bind(await sign('limit:login:' + index))
       .run()
-    return record.actor
+    return record
   }
   async function passwordLogin(phone: unknown, password: unknown) {
-    return compareLogin(await phoneId(phone), password)
+    return (await compareLogin(await phoneId(phone), password)).actor
   }
   async function confirmPassword(who: string, password: unknown) {
     const index = await db
@@ -312,7 +312,8 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .first<string>('phone')
     check(index && typeof password === 'string' && password.length > 0, 'Введите ваш пароль STAFF')
     const verified = await compareLogin(index, password)
-    check(verified === who, 'Проверьте пароль')
+    check(verified.actor === who, 'Проверьте пароль')
+    return verified.verifier
   }
   async function setPin(pin: unknown) {
     const actor = await requireFresh()
@@ -380,6 +381,17 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     arm,
     rememberKey,
     rememberedKey,
+    openDoor: (who: string, proof: string) => issue('door', who, proof, 5 * 60 * 1000),
+    async consumeDoor(who: string, proof: string) {
+      const used = await db
+        .prepare(
+          "DELETE FROM staff_grant WHERE digest=? AND actor=? AND proof=? AND kind='door' AND expires>?",
+        )
+        .bind(await tokenKey('door'), who, proof, Date.now())
+        .run()
+      cookie('door', '', 0)
+      return used.meta.changes === 1
+    },
     confirmPassword,
     isFresh,
     forget() {

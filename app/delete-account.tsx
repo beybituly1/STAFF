@@ -18,12 +18,28 @@ export function DeleteAccount({
   const [accept, agree] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState('')
-  const [companies, setCompanies] = useState<{ id: number; name: string; job: number }[]>()
+  const [companies, setCompanies] =
+    useState<{ id: number; name: string; job: number; holdsPilot?: boolean }[]>()
   useEffect(() => {
-    api<{ companies: { id: number; name: string; job: number }[] }>('companies')
+    api<{ companies: { id: number; name: string; job: number; holdsPilot?: boolean }[] }>('companies')
       .then((r) => setCompanies(r.companies))
       .catch((e) => fail(reason(e)))
   }, [account])
+  if (companies?.some((c) => c.holdsPilot))
+    return (
+      <section className="panel pad stack">
+        <h2>{name}</h2>
+        <p>
+          {t(
+            'Ты управляешь Coffee Boom. Пока на тебе права владельца, удалить аккаунт нельзя. Для передачи управления обратись в поддержку STAFF.',
+            'Coffee Boom иесі аккаунтын жою мүмкін емес. Басқаруды беру үшін STAFF қолдау қызметіне хабарлас.',
+          )}
+        </p>
+        <button className="btn warm" onClick={back}>
+          {t('Назад', 'Артқа')}
+        </button>
+      </section>
+    )
   return (
     <form
       className="panel pad stack deleteBox"
@@ -81,8 +97,8 @@ export function DeleteAccount({
       <p>
         {owner
           ? t(
-              'Команда Coffee Boom продолжит работать. Новый профиль владельца можно создать через тот же аккаунт ChatGPT.',
-              'Coffee Boom тобы жұмысын жалғастырады. Сол ChatGPT аккаунтымен жаңа иесі профилін құруға болады.',
+              'Команда Coffee Boom продолжит работать. Вернуться в STAFF можно через тот же аккаунт ChatGPT. Переданные права на Coffee Boom не вернутся.',
+              'Coffee Boom тобы жұмысын жалғастырады. Сол ChatGPT аккаунтымен STAFF жүйесіне оралуға болады. Берілген құқықтар қайтарылмайды.',
             )
           : t(
               'Чтобы вернуться в команду, понадобится новое приглашение.',

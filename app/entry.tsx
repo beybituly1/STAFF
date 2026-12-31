@@ -1,6 +1,8 @@
 'use client'
 import { awayClock, lockDelay } from '../lib/boom/lock'
 import { Recovery, type OwnerTicket } from './recovery'
+import { PrivateEntry, Brand } from './private-access'
+import { Accepted, AcceptNotice, isHandoff, type Receipt } from './transfer'
 import { Unlock } from './unlock'
 import { InstallHelp } from './install'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
@@ -17,6 +19,7 @@ import { api, LoginRequired, reason, forgetView, type Session, type Device } fro
 
 type Screen =
   | 'loading'
+  | 'private'
   | 'login'
   | 'pin'
   | 'register'
@@ -40,6 +43,8 @@ export default function Entry({
   ownerLink: string
 }) {
   const [who, set] = useState<Session>()
+  const [transfer, signal] = useState(false)
+  const [receipt, received] = useState<Receipt>()
   const [step, go] = useState<Screen>('loading')
   const [kk, language] = useState(false),
     [warn, fail] = useState(''),
@@ -59,6 +64,8 @@ export default function Entry({
   const newAccount = step === 'register' || legacy || business
   const isPin = step === 'pin'
   function change(screen: Screen) {
+    signal(false)
+    received(undefined)
     retryKey.current = null
     setTicket(undefined)
     fail('')
@@ -120,6 +127,18 @@ export default function Entry({
       if (newAccount && !(await api<{ ready: boolean }>('checkBrowser')).ready) {
         await api('entry')
         if (!(await api<{ ready: boolean }>('checkBrowser')).ready) throw new LoginRequired()
+      }
+      if (step === 'register' && form && isHandoff(form.get('code'))) {
+        const r = await api<Receipt>('claimCoffee', {
+          code: form.get('code'),
+          name: form.get('name'),
+          phone: form.get('phone'),
+          password: form.get('password'),
+          consent: form.has('consent'),
+        })
+        received(r)
+        window.scrollTo(0, 0)
+        return
       }
       let res: Session
       if (!form) {
@@ -312,10 +331,7 @@ export default function Entry({
     <main className="gate">
       <article className="access">
         <div className="cover">
-          <div className="row">
-            <img className="brandMark" src="/art/mark.png" alt="" />
-            <strong className="staffWord">STAFF</strong>
-          </div>
+          <Brand activate={step === 'login' && !saving ? () => change('private') : undefined} />
           <div className="covertext">{t('Смены и замены', 'Ауысымдар және алмастыру')}</div>
         </div>
         <div className="entry stack authStack">
@@ -342,7 +358,11 @@ export default function Entry({
               {t('Аккаунт STAFF удалён.', 'STAFF аккаунты жойылды.')}
             </div>
           )}
-          {step === 'recovery' || step === 'ownerReset' ? (
+          {receipt ? (
+            <Accepted value={receipt} t={t} done={() => change('login')} />
+          ) : step === 'private' ? (
+            <PrivateEntry login={login} recover={ownerLink} back={() => change('login')} t={t} />
+          ) : step === 'recovery' || step === 'ownerReset' ? (
             <Recovery
               t={t}
               owner={ticket}
@@ -366,9 +386,6 @@ export default function Entry({
               <button className="btn" onClick={() => change('login')}>
                 {t('Войти с новым паролем', 'Жаңа құпиясөзбен кіру')}
               </button>
-              <a className="link" href={login} target="_top">
-                {t('Владелец · войти через ChatGPT', 'Иесі · ChatGPT арқылы кіру')}
-              </a>
             </>
           ) : step === 'loading' ? (
             <div className="empty">
@@ -504,6 +521,7 @@ export default function Entry({
                     {t('Код приглашения', 'Шақыру коды')}
                     <input
                       name="code"
+                      onChange={(e) => signal(isHandoff(e.target.value))}
                       required
                       maxLength={64}
                       autoComplete="off"
@@ -513,6 +531,7 @@ export default function Entry({
                     />
                   </label>
                 )}
+                {step === 'register' && transfer && <AcceptNotice t={t} />}
                 {newAccount && step !== 'link' && (
                   <label className="form">
                     {t('Имя и фамилия', 'Аты-жөніңіз')}
@@ -616,7 +635,9 @@ export default function Entry({
                         : step === 'link'
                           ? t('Сохранить и войти', 'Сақтап кіру')
                           : newAccount
-                            ? t('Присоединиться', 'Қосылу')
+                            ? transfer
+                              ? t('Принять приглашение', 'Шақыруды қабылдау')
+                              : t('Присоединиться', 'Қосылу')
                             : t('Войти', 'Кіру')}
                 </button>
               </form>
@@ -643,12 +664,6 @@ export default function Entry({
                       {t('У меня есть код приглашения', 'Шақыру кодым бар')}
                     </button>
                     <StorePromo t={t} onClick={() => change('business')} />
-                    <a className="link existing" href={login} target="_top">
-                      {t(
-                        'Владелец STAFF и прежний вход через ChatGPT',
-                        'Иесі немесе бұрынғы ChatGPT арқылы кіру',
-                      )}
-                    </a>
                   </>
                 )
               )}
@@ -676,8 +691,8 @@ export default function Entry({
             </p>
             <p>
               {t(
-                'Только для владельца STAFF и прежних профилей сохраняется связь с аккаунтом ChatGPT. Удалить свой аккаунт можно в разделе «Профиль».',
-                'Тек STAFF иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Аккаунтты «Профиль» бөлімінде жоюға болады.',
+                'Удалить свой аккаунт можно в разделе «Профиль».',
+                'Аккаунтты «Профиль» бөлімінде жоюға болады.',
               )}
             </p>
           </details>

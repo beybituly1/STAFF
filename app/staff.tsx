@@ -1,4 +1,6 @@
 'use client'
+import { Secret } from './private-access'
+import { Handoff } from './transfer'
 import { PasswordEditor } from './recovery'
 import { RecoveryInbox } from './recovery-inbox'
 import { BranchCover, HoursCard, Directory, ReferencePage, Contact } from './branch-info'
@@ -226,7 +228,7 @@ export function App({
     owner = me.job === 11,
     dept = manager ? lead : me.job
   const company = db.company ?? pilot
-  const platform = !db.company && owner
+  const platform = !db.company && !!online.platform
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!db.company) return
@@ -321,7 +323,7 @@ export function App({
         if (done || sending.current) return
         offline(false)
         if (!s.unchanged) {
-          if (s.id !== id) {
+          if (s.id !== id || s.db.users.find((u) => u.id === id)?.job !== me.job) {
             location.reload()
             return
           }
@@ -2145,6 +2147,12 @@ export function App({
         </p>
         <div className="panel group">
           {rowLink(t('Мои компании', 'Менің компанияларым'), 'companies', Store)}
+          {platform &&
+            rowLink(
+              t('Передать права на Coffee Boom', 'Coffee Boom құқығын беру'),
+              'handoff',
+              ShieldUser,
+            )}
           {platform && rowLink(t('Доступ компаний', 'Компанияларға кіру'), 'licenses', Cal)}
           {db.company && !expired && rowLink(t('Добавить филиал', 'Филиал қосу'), 'addBranch', Store)}
           {[
@@ -2290,7 +2298,8 @@ export function App({
                   {t('Изменить профиль', 'Өзгерту')}
                 </button>
               ) : (
-                !owner && (
+                !owner &&
+                u.job < 11 && (
                   <button className="btn" onClick={() => go('chat~' + u.id)}>
                     <Chat />
                     {t('Написать', 'Хат жазу')}
@@ -2360,6 +2369,8 @@ export function App({
             {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
+            {platform && rowLink(t('Личный вход STAFF', 'STAFF жеке кіру'), 'secret', KeyRound)}
+            {platform && rowLink(t('Доступ компаний', 'Компанияларға кіру'), 'licenses', Cal)}
             {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
             {rowLink(t('Резервный код', 'Қосалқы код'), 'backup', ShieldUser)}
             {rowLink(t('Изменить пароль', 'Құпиясөзді өзгерту'), 'password', KeyRound)}
@@ -2492,7 +2503,7 @@ export function App({
             )
           })}
         </div>
-        {!expired && (
+        {!expired && u?.job !== 11 && (
           <form
             className="compose row"
             onSubmit={async (e) => {
@@ -2568,10 +2579,40 @@ export function App({
               active={me.name}
               choose={chooseCompany}
               back={back}
+              showTransfer={platform && owner ? () => go('handoff') : undefined}
               showLicenses={platform ? () => go('licenses') : undefined}
             />
           </>
         )
+      case 'secret':
+        return platform ? (
+          <>
+            {top(t('Личный вход STAFF', 'STAFF жеке кіру'))}
+            <Secret account={id} t={t} back={back} />
+          </>
+        ) : null
+      case 'handoff':
+        return platform && owner ? (
+          <>
+            {top(t('Передача прав', 'Құқық беру'))}
+            <Handoff
+              account={id}
+              t={t}
+              finish={(s) => {
+                setDB(s.db)
+                chooseCompany(s)
+                Site(3)
+                go('home', true)
+                info(
+                  t(
+                    'Права переданы. Ты в команде MEGA Alma-Ata.',
+                    'Құқық берілді. Сен MEGA Alma-Ata тобындасың.',
+                  ),
+                )
+              }}
+            />
+          </>
+        ) : null
       case 'licenses':
         return platform ? (
           <>

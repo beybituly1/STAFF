@@ -1,11 +1,12 @@
 'use client'
+import { Backup, formatDate } from './backup'
+export { Backup, formatDate } from './backup'
+import { Accepted, AcceptNotice, isHandoff, type Receipt } from './transfer'
 import { useState, useEffect, type FormEvent } from 'react'
 import {
   Building2,
-  Check,
   CircleCheck,
   Coffee,
-  Copy,
   Ellipsis,
   KeyRound,
   LoaderCircle,
@@ -29,15 +30,6 @@ import {
   type License,
 } from '../lib/boom/company'
 type T = (r: string, k: string) => string
-export const formatDate = (value: number) =>
-  new Intl.DateTimeFormat('ru-RU', {
-    timeZone: 'Asia/Almaty',
-    day: 'numeric',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(value)
 export function details(f: FormData): CompanyInput {
   const v = (key: string) => String(f.get(key) || '')
   return {
@@ -157,46 +149,6 @@ export function BusinessFields({ t, branchOnly = false }: { t: T; branchOnly?: b
     </>
   )
 }
-export function Backup({ code, t, done }: { code: string; t: T; done: () => void }) {
-  const [note, setNote] = useState('')
-  return (
-    <section className="panel stack pad backupBox">
-      <ShieldCheck size={32} color="var(--sage)" />
-      <h2>{t('Сохрани резервный код', 'Қосалқы кодты сақта')}</h2>
-      <p>
-        {t(
-          'Этот код вернёт доступ ко всем твоим компаниям, если забудешь пароль. Храни его отдельно от телефона и никому не передавай.',
-          'Құпиясөзді ұмытсаң, бұл код барлық компанияңа кіруге көмектеседі. Телефоннан бөлек сақтап, ешкімге берме.',
-        )}
-      </p>
-      <code>{code.match(/.{1,4}/g)?.join(' ')}</code>
-      <button
-        className="btn warm"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code)
-            setNote(t('Скопировано', 'Көшірілді'))
-          } catch {
-            setNote(t('Выдели и скопируй код', 'Кодты белгілеп көшір'))
-          }
-        }}
-      >
-        <Copy size={19} />
-        {note || t('Скопировать код', 'Кодты көшіру')}
-      </button>
-      <p className="minor">
-        {t(
-          'Покажем один раз. Предыдущий код больше не действует. Новый можно выпустить в профиле.',
-          'Бір рет көрсетіледі. Алдыңғы код жарамсыз. Жаңа кодты профильден ала аласың.',
-        )}
-      </p>
-      <button className="btn" onClick={done}>
-        <Check />
-        {t('Я сохранил код', 'Кодты сақтадым')}
-      </button>
-    </section>
-  )
-}
 function ConfirmField({ t }: { t: T }) {
   return (
     <label className="form">
@@ -258,6 +210,7 @@ export function Companies({
   choose,
   back,
   showLicenses,
+  showTransfer,
 }: {
   t: T
   role: (i: number) => string
@@ -266,7 +219,10 @@ export function Companies({
   choose: (s: Session) => void
   back: () => void
   showLicenses?: () => void
+  showTransfer?: () => void
 }) {
+  const [transfer, signal] = useState(false)
+  const [receipt, received] = useState<Receipt>()
   const [items, setItems] = useState<Summary[]>(),
     [error, fail] = useState(''),
     [busy, wait] = useState(false)
@@ -283,6 +239,8 @@ export function Companies({
   function change(m: typeof mode) {
     fail('')
     set(m)
+    signal(false)
+    received(undefined)
     document.querySelector('.view-companies')?.scrollTo(0, 0)
   }
   async function open(id?: number, form?: FormData) {
@@ -294,6 +252,17 @@ export function Companies({
     wait(true)
     fail('')
     try {
+      if (!id && mode === 'join' && form && isHandoff(form.get('code'))) {
+        const r = await api<Receipt>('claimCoffeeExisting', {
+          name: form.get('name'),
+          password: form.get('password'),
+          code: form.get('code'),
+          consent: form.has('consent'),
+        })
+        received(r)
+        document.querySelector('.view-companies')?.scrollTo(0, 0)
+        return
+      }
       const s = await api(
         id ? 'switchCompany' : mode === 'join' ? 'joinCompany' : 'createCompany',
         id
@@ -313,6 +282,7 @@ export function Companies({
       wait(false)
     }
   }
+  if (receipt) return <Accepted value={receipt} t={t} done={() => change('list')} />
   if (mode !== 'list')
     return (
       <form
@@ -334,11 +304,13 @@ export function Companies({
               autoComplete="off"
               maxLength={64}
               name="code"
+              onChange={(e) => signal(isHandoff(e.target.value))}
               required
               placeholder={t('Вставь код от руководителя', 'Басшы берген кодты енгіз')}
             />
           </label>
         )}
+        {transfer && <AcceptNotice t={t} existing />}
         <label className="form">
           {t('Имя и фамилия', 'Аты-жөніңіз')}
           <input
@@ -355,8 +327,12 @@ export function Companies({
         <label className="row agree">
           <input type="checkbox" name="consent" required />
           {t(
-            'Добавить компанию к моему аккаунту и выпустить новый резервный код.',
-            'Компанияны аккаунтыма қосып, жаңа қосалқы код шығару.',
+            transfer
+              ? 'Принимаю управление Coffee Boom и обновление настроек входа после подтверждения.'
+              : 'Добавить компанию к моему аккаунту и выпустить новый резервный код.',
+            transfer
+              ? 'Расталғаннан кейін Coffee Boom басқаруын қабылдап, кіру баптауларын жаңартуға келісемін.'
+              : 'Компанияны аккаунтыма қосып, жаңа қосалқы код шығару.',
           )}
         </label>
         {error && (
@@ -365,7 +341,11 @@ export function Companies({
           </div>
         )}
         <button className="btn" disabled={busy}>
-          {mode === 'join' ? t('Присоединиться', 'Қосылу') : t('Создать компанию', 'Компания құру')}
+          {transfer
+            ? t('Принять приглашение', 'Шақыруды қабылдау')
+            : mode === 'join'
+              ? t('Присоединиться', 'Қосылу')
+              : t('Создать компанию', 'Компания құру')}
         </button>
         <button type="button" className="link" disabled={busy} onClick={() => change('list')}>
           {t('Отмена', 'Бас тарту')}
@@ -419,6 +399,12 @@ export function Companies({
         {t('Ввести код приглашения', 'Шақыру кодын енгізу')}
       </button>
       <StorePromo t={t} onClick={() => change('create')} />
+      {showTransfer && (
+        <button className="btn warm" onClick={showTransfer}>
+          <ShieldCheck size={20} />
+          {t('Передать права на Coffee Boom', 'Coffee Boom құқығын беру')}
+        </button>
+      )}
       {showLicenses && (
         <button className="btn warm" onClick={showLicenses}>
           <CalendarDays size={20} />
