@@ -1,3 +1,4 @@
+import { issueMove } from '../../../lib/boom/relocation'
 import { env } from 'cloudflare:workers'
 import { getChatGPTUser } from '../../chatgpt-auth'
 import { credentials, permitted } from '../../../lib/boom/access'
@@ -240,6 +241,11 @@ export async function POST(request: Request) {
         )),
       })
     if (startup) return send({ ...session(data, actor), ...quick, unlockKey: auth.resumed() })
+    if (op === 'beginMove') {
+      check(env.STAFF_RELOCATION_KEY && profile.id === input.account, 'Перенос пока недоступен.')
+      await auth.confirmPassword(actor.key, input.password)
+      return send({ ticket: await issueMove(env.STAFF_RELOCATION_KEY, actor.key) })
+    }
     if (op === 'companies') return send({ companies: await summaries(db, actor, ids) })
     if (op === 'switchCompany') {
       check(ids.includes(input.companyId), 'Компания недоступна')

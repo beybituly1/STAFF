@@ -1,4 +1,5 @@
 'use client'
+import { Relocate } from './relocate'
 import { Secret } from './private-access'
 import { Handoff } from './transfer'
 import { PasswordEditor } from './recovery'
@@ -2369,6 +2370,7 @@ export function App({
             {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
+            {rowLink(t('Перейти в новый STAFF', 'Жаңа STAFF жүйесіне өту'), 'relocate', ArrowUpRight)}
             {platform && rowLink(t('Личный вход STAFF', 'STAFF жеке кіру'), 'secret', KeyRound)}
             {platform && rowLink(t('Доступ компаний', 'Компанияларға кіру'), 'licenses', Cal)}
             {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
@@ -2582,6 +2584,13 @@ export function App({
               showTransfer={platform && owner ? () => go('handoff') : undefined}
               showLicenses={platform ? () => go('licenses') : undefined}
             />
+          </>
+        )
+      case 'relocate':
+        return (
+          <>
+            {top(t('Переход в STAFF', 'STAFF жүйесіне өту'))}
+            <Relocate account={id} t={t} />
           </>
         )
       case 'secret':
