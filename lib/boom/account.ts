@@ -17,7 +17,7 @@ export function displayName(value: unknown) {
       value.trim().length >= 2 &&
       value.length <= 40 &&
       !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(value),
-    'Укажите имя или псевдоним от 2 до 40 символов',
+    'Укажите имя и фамилию (от 2 до 40 символов)',
   )
   return value.trim()
 }

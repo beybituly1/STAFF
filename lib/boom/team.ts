@@ -42,12 +42,12 @@ export function enroll(
 ) {
   const d = data.db
   check(!data.links[actor.key], 'Аккаунт уже связан с командой')
-  check(input.consent === true, 'Подтвердите участие в пилоте')
+  check(input.consent === true, 'Подтвердите согласие на хранение данных')
   const name = displayName(input.name)
   let p: Account
   if (actor.owner) {
     check(!d.users.some((u) => u.job === 11), 'Владелец уже зарегистрирован')
-    p = member(uid(), name, 11, 3)
+    p = member(uid(), name, 11, d.company ? d.branches[0].id : 3)
     p.sites = d.branches.map((a) => a.id)
   } else {
     check(typeof input.code === 'string' && input.code.length <= 64, 'Вставьте приглашение')

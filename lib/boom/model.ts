@@ -14,7 +14,7 @@ export const jobTitles = [
   'Бар-менеджер',
   'Шеф-повар',
   'Управляющий',
-  'Владелец Staff Boom',
+  'Владелец компании',
 ]
 export const group = (j: number) => (j < 4 ? 7 : j < 6 ? 8 : 9)
 export const permissions = (j: number) =>
@@ -63,6 +63,7 @@ export type Request = {
 }
 export type Note = { author?: string; to: string; text: string; ref?: string; seen: boolean }
 export type DB = {
+  company?: import('./company').Company
   today?: string
   users: Account[]
   branches: Branch[]
@@ -100,6 +101,7 @@ export const logForBranch = (db: DB, id: number, line: string) =>
 
 // Keep work IDs stable. Four directory-only locations never enter the team or scheduling model.
 export function syncBranches(db: DB) {
+  if (db.company) return
   const existing = new Map(db.branches.map((z) => [z.id, z]))
   db.branches = baseBranches.map((z) => {
     const current = existing.get(z.id)
@@ -349,7 +351,10 @@ export function invite(db: DB, p: Account, b: number, j: number) {
   )
   let code: string
   do {
-    code = uid().replaceAll('-', '').slice(0, 20).toUpperCase()
+    code =
+      (db.company ? db.company.id.toString(16).padStart(8, '0') : '') +
+      uid().replaceAll('-', '').slice(0, 20)
+    code = code.toUpperCase()
   } while (db.invites.some((i) => i.code === code))
   db.invites.unshift({ code, job: j, b, used: false })
   return code

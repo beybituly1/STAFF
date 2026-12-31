@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { InstallProvider } from './install'
 export const metadata: Metadata = {
-  title: 'Staff Boom · Смены команды',
+  title: 'STAFF · Смены команды',
   description: 'Закрытая команда. График, замены и обмен сменами.',
-  applicationName: 'Staff Boom',
+  applicationName: 'STAFF',
   manifest: '/staff.webmanifest',
-  appleWebApp: { capable: true, title: 'Staff Boom', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'STAFF', statusBarStyle: 'default' },
   icons: { icon: '/art/icon192.png', apple: '/art/icon192.png' },
   robots: { index: false, follow: false },
   referrer: 'no-referrer',

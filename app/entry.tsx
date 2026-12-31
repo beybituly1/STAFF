@@ -10,6 +10,8 @@ import {
   browserSupportsWebAuthn,
   type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
+import { BusinessFields, StorePromo, Backup, details } from './companies'
+import { selectCompany } from './online'
 import { App } from './staff'
 import { api, LoginRequired, reason, forgetView, type Session, type Device } from './online'
 
@@ -18,6 +20,7 @@ type Screen =
   | 'login'
   | 'pin'
   | 'register'
+  | 'business'
   | 'owner'
   | 'link'
   | 'retry'
@@ -52,7 +55,8 @@ export default function Entry({
   const retryKey = useRef<{ request: KeyRequest; until: number } | null>(null)
   const t = (a: string, b: string) => (kk ? b : a)
   const legacy = step === 'owner' || step === 'link'
-  const newAccount = step === 'register' || legacy
+  const business = step === 'business'
+  const newAccount = step === 'register' || legacy || business
   const isPin = step === 'pin'
   function change(screen: Screen) {
     retryKey.current = null
@@ -60,6 +64,7 @@ export default function Entry({
     fail('')
     show(false)
     go(screen)
+    window.scrollTo(0, 0)
     if (!['link', 'owner'].includes(screen)) history.replaceState(null, '', '/')
   }
   async function check() {
@@ -87,6 +92,7 @@ export default function Entry({
         return
       }
       history.replaceState(null, '', '/')
+      selectCompany(res)
       set(res)
     } catch (e) {
       go('retry')
@@ -135,17 +141,23 @@ export default function Entry({
         res = await api(isPin ? 'quickKeyLogin' : 'keyLogin', { ticket: request.ticket, response })
       } else {
         retryKey.current = null
-        res = await api(newAccount ? 'register' : isPin ? 'unlock' : 'login', {
-          phone: form.get('phone'),
-          password: form.get('password'),
-          code: form.get('code'),
-          name: form.get('name'),
-          consent: form.has('consent'),
-          legacy,
-          pin: form.get('pin'),
-        })
+        res = await api(
+          business ? 'registerCompany' : newAccount ? 'register' : isPin ? 'unlock' : 'login',
+          {
+            phone: form.get('phone'),
+            password: form.get('password'),
+            code: form.get('code'),
+            name: form.get('name'),
+            details: business ? details(form) : undefined,
+            consent: form.has('consent'),
+            legacy,
+            pin: form.get('pin'),
+          },
+        )
       }
-      await api('state', { account: res.id, revision: res.db.revision, day: res.db.today })
+      selectCompany(res)
+      if (!res.backupCode)
+        await api('state', { account: res.id, revision: res.db.revision, day: res.db.today })
       history.replaceState(null, '', '/')
       set(res)
     } catch (e) {
@@ -254,10 +266,23 @@ export default function Entry({
         : { ...prev, face: d.face, pin: d.pin, pinLength: d.pinLength },
     )
   }
+  if (who?.backupCode)
+    return (
+      <main className="gate">
+        <article className="access">
+          <Backup code={who.backupCode} t={t} done={() => set({ ...who, backupCode: undefined })} />
+        </article>
+      </main>
+    )
   if (who)
     return (
       <App
         online={who}
+        key={who.id}
+        chooseCompany={(s) => {
+          selectCompany(s)
+          set((prev) => (prev ? { ...prev, ...s } : undefined))
+        }}
         exit={exit}
         device={device}
         ownerLink={ownerLink}
@@ -289,9 +314,9 @@ export default function Entry({
         <div className="cover">
           <div className="row">
             <img className="brandMark" src="/art/mark.png" alt="" />
-            <img className="word" src="/art/wordmark.png" alt="Staff Boom" />
+            <strong className="staffWord">STAFF</strong>
           </div>
-          <div className="covertext">{t('Алматы · Пилот', 'Алматы · Пилот')}</div>
+          <div className="covertext">{t('Смены и замены', 'Ауысымдар және алмастыру')}</div>
         </div>
         <div className="entry stack authStack">
           <div className="between">
@@ -314,7 +339,7 @@ export default function Entry({
           </div>
           {deleted && step === 'login' && (
             <div className="note good" role="status">
-              {t('Аккаунт Staff Boom удалён.', 'Staff Boom аккаунты жойылды.')}
+              {t('Аккаунт STAFF удалён.', 'STAFF аккаунты жойылды.')}
             </div>
           )}
           {step === 'recovery' || step === 'ownerReset' ? (
@@ -369,7 +394,7 @@ export default function Entry({
               <h1>{t('Профиль не найден', 'Профиль табылмады')}</h1>
               <p>
                 {t(
-                  'Владельцу нужен тот же аккаунт ChatGPT, с которого создана команда. Сотрудник может восстановить доступ через руководителя.',
+                  'Владельцу STAFF нужен тот же аккаунт ChatGPT, с которого создана команда. Сотрудник может восстановить доступ через руководителя.',
                   'Иесіне топты құрған ChatGPT аккаунты қажет. Қызметкер басшы арқылы кіруді қалпына келтіре алады.',
                 )}
               </p>
@@ -405,29 +430,56 @@ export default function Entry({
                   </button>
                 </div>
               )}
+              {!legacy && newAccount && (
+                <div className="staffPaths">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={!business}
+                    onClick={() => change('register')}
+                  >
+                    {t('Сотрудник', 'Қызметкер')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={business}
+                    onClick={() => change('business')}
+                  >
+                    {t('Владелец заведения', 'Мекеме иесі')}
+                  </button>
+                </div>
+              )}
               <div className="authTitle">
                 <div>
                   <h1>
-                    {step === 'owner'
-                      ? t('Создай команду', 'Топ құру')
-                      : step === 'link'
-                        ? t('Привяжи номер', 'Нөмірді қосу')
-                        : newAccount
-                          ? t('Войти по приглашению', 'Шақырумен кіру')
-                          : t('Мои смены', 'Менің ауысымдарым')}
+                    {business
+                      ? t('Новая компания', 'Жаңа компания')
+                      : step === 'owner'
+                        ? t('Создай команду', 'Топ құру')
+                        : step === 'link'
+                          ? t('Привяжи номер', 'Нөмірді қосу')
+                          : newAccount
+                            ? t('Войти по приглашению', 'Шақырумен кіру')
+                            : t('Мои смены', 'Менің ауысымдарым')}
                   </h1>
                   <p>
-                    {legacy
+                    {business
                       ? t(
-                          'ChatGPT подтверждён. Укажи номер и придумай первый пароль для Staff Boom. Старый пароль и приглашение не нужны.',
-                          'ChatGPT расталды. Нөміріңді көрсетіп, Staff Boom үшін алғашқы құпиясөзді орнат. Шақыру коды қажет емес.',
+                          'Начни со своего заведения. Другие филиалы можно добавить позже.',
+                          'Алдымен бір мекемені тірке. Басқа филиалдарды кейін қосуға болады.',
                         )
-                      : newAccount
+                      : legacy
                         ? t(
-                            'Вставь код от руководителя. Он определит филиал и должность.',
-                            'Басшының кодын енгіз. Ол филиал мен лауазымды анықтайды.',
+                            'ChatGPT подтверждён. Укажи номер и придумай первый пароль для STAFF. Старый пароль и приглашение не нужны.',
+                            'ChatGPT расталды. Нөміріңді көрсетіп, STAFF үшін алғашқы құпиясөзді орнат. Шақыру коды қажет емес.',
                           )
-                        : t('График, замены и чаты команды', 'Кесте, ауысымдар және топ чаттары')}
+                        : newAccount
+                          ? t(
+                              'Вставь код от руководителя. Он определит филиал и должность.',
+                              'Басшының кодын енгіз. Ол филиал мен лауазымды анықтайды.',
+                            )
+                          : t('График, замены и чаты команды', 'Кесте, ауысымдар және топ чаттары')}
                   </p>
                 </div>
                 {!newAccount && <img src="/art/cup.webp" alt="" />}
@@ -440,6 +492,13 @@ export default function Entry({
                   void enter(new FormData(e.currentTarget))
                 }}
               >
+                {business && (
+                  <>
+                    <StorePromo t={t} />
+                    <BusinessFields t={t} />
+                    <h3>{t('Твой аккаунт', 'Сенің аккаунтың')}</h3>
+                  </>
+                )}
                 {step === 'register' && (
                   <label className="form">
                     {t('Код приглашения', 'Шақыру коды')}
@@ -456,14 +515,14 @@ export default function Entry({
                 )}
                 {newAccount && step !== 'link' && (
                   <label className="form">
-                    {t('Имя для команды', 'Топтағы атың')}
+                    {t('Имя и фамилия', 'Аты-жөніңіз')}
                     <input
                       name="name"
                       required
                       minLength={2}
                       maxLength={40}
-                      autoComplete="nickname"
-                      placeholder={t('Имя или псевдоним', 'Атың немесе бүркеншік ат')}
+                      autoComplete="name"
+                      placeholder={t('Алия Садыкова', 'Әлия Садықова')}
                     />
                   </label>
                 )}
@@ -483,7 +542,7 @@ export default function Entry({
                   <div className="between passwordLabel">
                     <label htmlFor="staffPassword">
                       {newAccount
-                        ? t('Придумай пароль Staff Boom', 'Staff Boom құпиясөзін жаса')
+                        ? t('Придумай пароль STAFF', 'STAFF құпиясөзін жаса')
                         : t('Пароль', 'Құпиясөз')}
                     </label>
                     {!newAccount && (
@@ -529,14 +588,14 @@ export default function Entry({
                   <>
                     <p>
                       {t(
-                        'Номер служит логином, SMS не придёт. Придумай отдельный пароль для Staff Boom и сохрани его.',
+                        'Номер служит логином, SMS не придёт. Придумай отдельный пароль для STAFF и сохрани его.',
                         'Нөмір логин ретінде қолданылады. SMS келмейді. Жеке құпиясөз ойлап тауып, сақта.',
                       )}
                     </p>
                     <label className="row agree">
                       <input type="checkbox" name="consent" required />
                       {t(
-                        'Согласен на хранение данных входа, профиля, смен и сообщений для пилота.',
+                        'Согласен на хранение данных входа, профиля, смен и сообщений в STAFF.',
                         'Кіру деректері, профиль, ауысымдар мен хаттар сақталуына келісемін.',
                       )}
                     </label>
@@ -550,13 +609,15 @@ export default function Entry({
                 <button className="btn" disabled={saving}>
                   {saving
                     ? t('Проверяем…', 'Тексерілуде…')
-                    : step === 'owner'
-                      ? t('Создать команду', 'Топ құру')
-                      : step === 'link'
-                        ? t('Сохранить и войти', 'Сақтап кіру')
-                        : newAccount
-                          ? t('Присоединиться', 'Қосылу')
-                          : t('Войти', 'Кіру')}
+                    : business
+                      ? t('Создать компанию', 'Компания құру')
+                      : step === 'owner'
+                        ? t('Создать команду', 'Топ құру')
+                        : step === 'link'
+                          ? t('Сохранить и войти', 'Сақтап кіру')
+                          : newAccount
+                            ? t('Присоединиться', 'Қосылу')
+                            : t('Войти', 'Кіру')}
                 </button>
               </form>
               {!newAccount && passkeys && (
@@ -581,9 +642,10 @@ export default function Entry({
                       <KeyRound />
                       {t('У меня есть код приглашения', 'Шақыру кодым бар')}
                     </button>
+                    <StorePromo t={t} onClick={() => change('business')} />
                     <a className="link existing" href={login} target="_top">
                       {t(
-                        'Владелец или прежний вход через ChatGPT',
+                        'Владелец STAFF и прежний вход через ChatGPT',
                         'Иесі немесе бұрынғы ChatGPT арқылы кіру',
                       )}
                     </a>
@@ -602,8 +664,8 @@ export default function Entry({
             <summary>{t('Какие данные сохраняются', 'Қандай деректер сақталады')}</summary>
             <p>
               {t(
-                'Это независимый пилот. Для теста используй псевдоним и пробный номер. Введённый номер не показывается коллегам и не подтверждается по SMS.',
-                'Бұл тәуелсіз сынақ. Бүркеншік ат пен сынақ нөмірін қолдан. Нөмір әріптестерге көрінбейді, SMS арқылы расталмайды.',
+                'Это независимый пилот. Для теста используй вымышленные имя, фамилию и номер. Введённый номер не показывается коллегам и не подтверждается по SMS.',
+                'Бұл тәуелсіз сынақ. Ойдан шығарылған аты-жөн мен сынақ нөмірін қолдан. Нөмір әріптестерге көрінбейді, SMS арқылы расталмайды.',
               )}
             </p>
             <p>
@@ -614,8 +676,8 @@ export default function Entry({
             </p>
             <p>
               {t(
-                'Для владельца и прежних профилей сохраняется связь с аккаунтом ChatGPT. Удалить свой аккаунт можно в разделе «Профиль».',
-                'Иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Аккаунтты «Профиль» бөлімінде жоюға болады.',
+                'Только для владельца STAFF и прежних профилей сохраняется связь с аккаунтом ChatGPT. Удалить свой аккаунт можно в разделе «Профиль».',
+                'Тек STAFF иесі мен бұрынғы профильдер үшін ChatGPT байланысы сақталады. Аккаунтты «Профиль» бөлімінде жоюға болады.',
               )}
             </p>
           </details>

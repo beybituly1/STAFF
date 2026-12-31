@@ -28,7 +28,9 @@ import {
   setManagerSites,
 } from './model'
 
+import { appendBranch, type PlaceInput } from './company'
 export type Command =
+  | { kind: 'addBranch'; place: PlaceInput }
   | { kind: 'branchHours'; b: number; week: DayHours[] }
   | { kind: 'ready'; on: boolean }
   | { kind: 'favorite'; b: number }
@@ -125,6 +127,9 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
     return d.drafts[key]
   }
   switch (c.kind) {
+    case 'addBranch':
+      check(p.job === 11, 'Добавлять филиалы может владелец компании')
+      return String(appendBranch(d, c.place))
     case 'branchHours': {
       const site = point(c.b)
       check(
@@ -133,7 +138,7 @@ export function applyCommand(d: DB, p: Account, c: Command): string {
       )
       const z = branchById(d, site)
       const newWeek = validateWeek(c.week)
-      if (JSON.stringify(newWeek) === JSON.stringify(standardWeek(z.id))) delete z.week
+      if (!d.company && JSON.stringify(newWeek) === JSON.stringify(standardWeek(z.id))) delete z.week
       else z.week = newWeek
       notify(
         d,

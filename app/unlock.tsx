@@ -81,7 +81,7 @@ export function Unlock({
       <section>
         <div className="lockBrand row">
           <img src="/art/icon192.png" width={44} height={44} alt="" />
-          Staff Boom
+          STAFF
         </div>
         <h1>{pin ? t('Введи PIN', 'PIN енгіз') : t('Быстрый вход', 'Жылдам кіру')}</h1>
         {pin && (

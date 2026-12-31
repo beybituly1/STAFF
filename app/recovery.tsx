@@ -9,12 +9,14 @@ export function PasswordEditor({
   owner,
   account,
   phone,
+  backup = false,
   onDone,
 }: {
   t: Translate
   owner?: OwnerTicket
   account?: string
   phone?: string
+  backup?: boolean
   onDone: () => void
 }) {
   const [busy, setBusy] = useState(false),
@@ -33,7 +35,7 @@ export function PasswordEditor({
     try {
       const password = form.get('password')
       const result = await api<{ updated: boolean }>(
-        owner ? 'ownerReset' : account ? 'changePassword' : 'finishReset',
+        owner ? 'ownerReset' : account ? 'changePassword' : backup ? 'restoreBackup' : 'finishReset',
         owner
           ? { account: owner.account, ticket: owner.ticket, password }
           : account
@@ -60,15 +62,15 @@ export function PasswordEditor({
           </span>
           <p>
             {t(
-              'Аккаунт ChatGPT подтверждён. Придумай новый пароль для Staff Boom в течение 10 минут. Старый пароль не нужен.',
-              'ChatGPT аккаунты расталды. 10 минут ішінде Staff Boom үшін жаңа құпиясөз жаса. Бұрынғы құпиясөз қажет емес.',
+              'Аккаунт ChatGPT подтверждён. Придумай новый пароль для STAFF в течение 10 минут. Старый пароль не нужен.',
+              'ChatGPT аккаунты расталды. 10 минут ішінде STAFF үшін жаңа құпиясөз жаса. Бұрынғы құпиясөз қажет емес.',
             )}
           </p>
         </>
       )}
       {account && (
         <label className="form">
-          {t('Текущий пароль Staff Boom', 'Қазіргі Staff Boom құпиясөзі')}
+          {t('Текущий пароль STAFF', 'Қазіргі STAFF құпиясөзі')}
           <input
             type="password"
             name="current"
@@ -92,24 +94,26 @@ export function PasswordEditor({
             <Phone t={t} />
           )}
           <label className="form">
-            {t('Код от руководителя', 'Басшы берген код')}
+            {backup ? t('Резервный код', 'Қосалқы код') : t('Код от руководителя', 'Басшы берген код')}
             <input
               name="code"
               required
               type="text"
-              inputMode="numeric"
+              inputMode={backup ? 'text' : 'numeric'}
               autoComplete="one-time-code"
-              maxLength={8}
-              pattern="[0-9]{8}"
-              placeholder={t('8 цифр · действует 10 минут', '8 сан · 10 минут жарамды')}
+              maxLength={backup ? 48 : 8}
+              pattern={backup ? undefined : '[0-9]{8}'}
+              placeholder={
+                backup
+                  ? t('24 символа', '24 таңба')
+                  : t('8 цифр · действует 10 минут', '8 сан · 10 минут жарамды')
+              }
             />
           </label>
         </>
       )}
       <div className="form">
-        <label htmlFor="newStaffPassword">
-          {t('Новый пароль Staff Boom', 'Жаңа Staff Boom құпиясөзі')}
-        </label>
+        <label htmlFor="newStaffPassword">{t('Новый пароль STAFF', 'Жаңа STAFF құпиясөзі')}</label>
         <div className="passwordBox">
           <input
             id="newStaffPassword"
@@ -188,7 +192,7 @@ export function Recovery({
   back: () => void
   onDone: () => void
 }) {
-  const [phase, set] = useState<'request' | 'code'>(owner ? 'code' : 'request'),
+  const [phase, set] = useState<'request' | 'code' | 'backup'>(owner ? 'code' : 'request'),
     [phone, remember] = useState(''),
     [error, fail] = useState(''),
     [busy, wait] = useState(false)
@@ -219,15 +223,30 @@ export function Recovery({
       </div>
       {phase === 'request' ? (
         <>
+          <p>
+            {t(
+              'Если у тебя своя компания или несколько команд, используй личный резервный код.',
+              'Өз компанияң немесе бірнеше тобың болса, жеке қосалқы кодты қолдан.',
+            )}
+          </p>
+          <button
+            className="btn"
+            onClick={() => {
+              remember('')
+              set('backup')
+            }}
+          >
+            {t('Ввести резервный код', 'Қосалқы кодты енгізу')}
+          </button>
           <section className="ownerRecovery stack">
             <h3 className="row">
               <ShieldCheck size={19} />
-              {t('Я владелец', 'Мен иесімін')}
+              {t('Владелец STAFF', 'STAFF иесі')}
             </h3>
             <p>
               {t(
-                'Выбери тот аккаунт ChatGPT, с которого создана команда. Вводить старый пароль Staff Boom не нужно.',
-                'Топты құрған ChatGPT аккаунтын таңда. Бұрынғы Staff Boom құпиясөзі қажет емес.',
+                'Выбери тот аккаунт ChatGPT, с которого создана команда. Вводить старый пароль STAFF не нужно.',
+                'Топты құрған ChatGPT аккаунтын таңда. Бұрынғы STAFF құпиясөзі қажет емес.',
               )}
             </p>
             <a className="btn" href={ownerLink} target="_top">
@@ -271,7 +290,13 @@ export function Recovery({
         </>
       ) : (
         <>
-          <PasswordEditor owner={owner} phone={phone} t={t} onDone={onDone} />
+          <PasswordEditor
+            backup={phase === 'backup'}
+            owner={owner}
+            phone={phone}
+            t={t}
+            onDone={onDone}
+          />
           {owner ? (
             <a className="link" target="_top" href={ownerLink}>
               {t('Подтвердить ChatGPT ещё раз', 'ChatGPT аккаунтын қайта растау')}

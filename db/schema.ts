@@ -10,6 +10,9 @@ export const logins = sqliteTable('staff_login', {
   actor: text('actor').primaryKey(),
   phone: text('phone').notNull().unique(),
   verifier: text('verifier').notNull(),
+  // The first pilot predates company registration. Unchanged accounts belong to it.
+  companies: text('companies').notNull().default('[1]'),
+  backup: text('backup'),
 })
 export const grants = sqliteTable('staff_grant', {
   digest: text('digest').primaryKey(),

@@ -2243,3 +2243,209 @@ html[data-private] {
 .resetRow .meta {
   color: var(--car);
 }
+
+/* Company switcher, signup and access management */
+.staffWord {
+  color: #fff8ee;
+  letter-spacing: -0.045em;
+  font-size: 32px;
+  font-weight: 850;
+  line-height: 1;
+}
+.miniLogo {
+  min-width: 0;
+  gap: 5px;
+}
+.miniLogo img,
+.miniLogo svg {
+  flex-shrink: 0;
+}
+.miniLogo span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.miniLogo svg {
+  color: var(--hint);
+}
+.staffPromo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 94px;
+  text-align: left;
+  padding: 16px 35% 16px 18px;
+  width: 100%;
+  background: linear-gradient(108deg, #fae7cf, #faeadd);
+  border-radius: 20px;
+  overflow: hidden;
+  color: var(--bean);
+  border: 1px solid #f2d9bf;
+}
+.staffPromo strong {
+  font-weight: 750;
+  font-size: 18px;
+  line-height: 1.17;
+  letter-spacing: -0.55px;
+}
+.staffPromo small {
+  display: block;
+  margin-top: 5px;
+  color: #8f4721;
+  font-size: 13px;
+  font-weight: 550;
+}
+.staffPromo img {
+  position: absolute;
+  right: 1%;
+  bottom: 0;
+  width: 34%;
+  height: 95%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.staffInput {
+  position: relative;
+}
+.staffInput svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--hint);
+}
+.staffInput input {
+  padding-left: 43px;
+}
+.staffSectors,
+.staffTimes,
+.staffPaths {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.staffSectors {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.staffSectors button,
+.staffPaths button {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e7d9ce;
+  border-radius: 14px;
+  padding: 12px 1px;
+  font-size: 13px;
+  background: white;
+  font-weight: 550;
+}
+.staffSectors button[aria-pressed='true'],
+.staffPaths button[aria-pressed='true'] {
+  background: #fce8d9;
+  color: #913c12;
+  border-color: #d98959;
+}
+.staffTimes input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.staffPaths {
+  grid-template-columns: 1fr 1.45fr;
+}
+.staffPaths button {
+  font-size: 14px;
+}
+.companyCard {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--edge);
+  padding: 17px;
+  border-radius: 20px;
+  box-shadow: 0 3px 11px #33170405;
+}
+.companyCard[aria-pressed='true'] {
+  border-color: #65a88d;
+  background: #f5fcf8;
+}
+.companyCard .grow,
+.companyTerm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.companyCard strong {
+  letter-spacing: -0.4px;
+  font-size: 18px;
+}
+.companyBadge {
+  border-radius: 15px;
+  width: 43px;
+  height: 43px;
+  background: var(--bean);
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 750;
+  color: #ffc28f;
+}
+.companyCard small,
+.companyCheck {
+  color: #206f54;
+  font-weight: 550;
+}
+.companyTerm {
+  background: var(--mint);
+  border-radius: 17px;
+  padding: 14px 16px;
+  color: #185d44;
+  font-size: 15px;
+}
+.companyTerm.ended {
+  background: #fae7d9;
+  color: #863a14;
+}
+.companyTerm small {
+  font-size: 13px;
+}
+.backupBox code {
+  display: block;
+  background: var(--milk);
+  padding: 18px 12px;
+  border-radius: 14px;
+  text-align: center;
+  font:
+    600 18px/1.6 ui-monospace,
+    monospace;
+  letter-spacing: 1px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.backupBox {
+  margin: 16px;
+}
+.code b {
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+}
+@media (max-width: 390px) {
+  .staffSectors button {
+    font-size: 11.5px;
+  }
+  .staffPaths button {
+    font-size: 13px;
+  }
+  .staffPromo strong {
+    font-size: 16px;
+  }
+  .staffPromo small {
+    font-size: 12px;
+  }
+}

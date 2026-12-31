@@ -40,7 +40,7 @@ export function passkeys(db: D1Database, auth: Access, request: Request) {
     check(!list || list.results.length < 8, 'Сначала отключите старые ключи доступа')
     const options = user
       ? await generateRegistrationOptions({
-          rpName: 'Staff Boom',
+          rpName: 'STAFF',
           rpID,
           userName: user.name + ' · ' + user.id.slice(-6),
           userID: new TextEncoder().encode(user.id),

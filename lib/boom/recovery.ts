@@ -1,3 +1,4 @@
+import { backupHash } from './workspaces'
 import { check, permissions, type Account } from './model'
 import { findProfile, type Actor, type Data } from './team'
 import { type credentials, validPassword } from './access'
@@ -34,23 +35,35 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
   const byActor = (key: string) => findProfile(data, { key, owner: false })
   const loginByActor = (key: string) =>
     db.prepare('SELECT * FROM staff_login WHERE actor=?').bind(key).first<Login>()
-  const activeRevision = 'EXISTS (SELECT 1 FROM workspace WHERE id=1 AND revision=?)'
+  const wid = data.db.company?.id ?? 1
+  const activeRevision = 'EXISTS (SELECT 1 FROM workspace WHERE id=? AND revision=?)'
+  const onlyHere =
+    'EXISTS(SELECT 1 FROM staff_login l WHERE l.actor=staff_grant.actor AND l.companies=?)'
+  const sole = JSON.stringify([wid])
   const digestFor = (index: string) => auth.sign('reset:' + index)
   const challenge = (actor: string, proof: string, code: string) =>
     'reset:' + actor + ':' + proof + ':' + code
   // Update and invalidate old credentials atomically. The new salted verifier is unique to this write.
-  async function replace(record: Login, password: unknown, guard: string, params: (string | number)[]) {
+  async function replace(
+    record: Login,
+    password: unknown,
+    guard: string,
+    params: (string | number)[],
+    consumeBackup = false,
+  ) {
     const { verifier } = await auth.makeVerifier(record.phone, password)
     const changed = 'EXISTS(SELECT 1 FROM staff_login WHERE actor=? AND verifier=?)'
     const saved = await db.batch([
       db
         .prepare(
-          'UPDATE staff_login SET verifier=? WHERE actor=? AND phone=? AND verifier=? AND ' +
+          'UPDATE staff_login SET verifier=?' +
+            (consumeBackup ? ',backup=NULL' : '') +
+            ' WHERE actor=? AND phone=? AND verifier=? AND ' +
             activeRevision +
             ' AND ' +
             guard,
         )
-        .bind(verifier, record.actor, record.phone, record.verifier, revision, ...params),
+        .bind(verifier, record.actor, record.phone, record.verifier, wid, revision, ...params),
       db
         .prepare("DELETE FROM staff_grant WHERE (actor=? OR (kind='limit' AND digest=?)) AND " + changed)
         .bind(record.actor, await auth.sign('limit:login:' + record.phone), record.actor, verifier),
@@ -119,10 +132,10 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     // An anonymous repeat request cannot cancel a code already issued to the employee.
     await db
       .prepare(
-        "INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,'resetRequest',?,? FROM staff_login WHERE phone=? AND actor<>? " +
+        "INSERT INTO staff_grant(digest,actor,kind,expires,proof) SELECT ?,actor,'resetRequest',?,? FROM staff_login WHERE phone=? AND actor<>? AND companies=? " +
           'ON CONFLICT(digest) DO UPDATE SET actor=excluded.actor,kind=excluded.kind,expires=excluded.expires,proof=excluded.proof,attempts=0 WHERE staff_grant.expires<=? OR staff_grant.attempts>=5',
       )
-      .bind(await digestFor(index), now + 60 * minute, crypto.randomUUID(), index, ownerKey, now)
+      .bind(await digestFor(index), now + 60 * minute, crypto.randomUUID(), index, ownerKey, sole, now)
       .run()
     return { accepted: true }
   }
@@ -130,9 +143,11 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     check(lead.active && lead.job >= 7, 'Нет доступа к восстановлению')
     const rows = await db
       .prepare(
-        "SELECT actor,proof,expires,kind FROM staff_grant WHERE kind IN ('resetRequest','resetCode') AND expires>? AND attempts<5 ORDER BY expires",
+        "SELECT actor,proof,expires,kind FROM staff_grant WHERE kind IN ('resetRequest','resetCode') AND expires>? AND attempts<5 AND " +
+          onlyHere +
+          ' ORDER BY expires',
       )
-      .bind(Date.now())
+      .bind(Date.now(), sole)
       .all<Pending>()
     return {
       requests: rows.results.flatMap((row) => {
@@ -175,7 +190,7 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
           "DELETE FROM staff_grant WHERE actor=? AND kind IN ('resetRequest','resetCode') AND substr(proof,1,36)=? AND " +
             activeRevision,
         )
-        .bind(key, input.request, revision)
+        .bind(key, input.request, wid, revision)
         .run()
       check(dropped.meta.changes === 1, stale)
       return { rejected: true }
@@ -190,9 +205,11 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     const issued = await db
       .prepare(
         "UPDATE staff_grant SET kind='resetCode', proof=?, expires=?, attempts=0 WHERE actor=? AND kind='resetRequest' AND proof=? AND expires>? AND " +
-          activeRevision,
+          activeRevision +
+          ' AND ' +
+          onlyHere,
       )
-      .bind(proof, expires, key, input.request, now, revision)
+      .bind(proof, expires, key, input.request, now, wid, revision, sole)
       .run()
     check(issued.meta.changes === 1, stale)
     return { code, expires }
@@ -230,9 +247,23 @@ export function recovery(db: D1Database, auth: Access, data: Data) {
     return replace(
       row,
       password,
-      "EXISTS(SELECT 1 FROM staff_grant WHERE actor=? AND digest=? AND proof=? AND kind='resetCode' AND expires>? AND attempts<5)",
-      [row.actor, digest, row.proof, Date.now()],
+      "companies=? AND EXISTS(SELECT 1 FROM staff_grant WHERE actor=? AND digest=? AND proof=? AND kind='resetCode' AND expires>? AND attempts<5)",
+      [sole, row.actor, digest, row.proof, Date.now()],
     )
   }
-  return { ownerBegin, ownerFinish, requestReset, finish, list, review, changePassword }
+  async function restoreBackup(phone: unknown, raw: unknown, password: unknown) {
+    await auth.byAddress('reserve', 25)
+    const index = await auth.phoneId(phone)
+    await auth.limit('reserve:' + index, 8)
+    const code = typeof raw === 'string' ? raw.replace(/[ -]/g, '').toUpperCase() : ''
+    check(/^[A-F0-9]{24}$/.test(code), bad)
+    const rec = await db
+      .prepare('SELECT * FROM staff_login WHERE phone=?')
+      .bind(index)
+      .first<Login & { backup: string | null }>()
+    const value = await backupHash(auth, rec?.actor || '', code)
+    check(rec?.backup === value && byActor(rec.actor), bad)
+    return replace(rec, password, 'backup=?', [value], true)
+  }
+  return { ownerBegin, ownerFinish, requestReset, finish, list, review, changePassword, restoreBackup }
 }

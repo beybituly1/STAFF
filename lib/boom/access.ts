@@ -310,7 +310,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
       .prepare('SELECT phone FROM staff_login WHERE actor=?')
       .bind(who)
       .first<string>('phone')
-    check(index && typeof password === 'string' && password.length > 0, 'Введите ваш пароль Staff Boom')
+    check(index && typeof password === 'string' && password.length > 0, 'Введите ваш пароль STAFF')
     const verified = await compareLogin(index, password)
     check(verified === who, 'Проверьте пароль')
   }

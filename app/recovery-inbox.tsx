@@ -159,8 +159,8 @@ export function RecoveryInbox({ account, t, role, site, open }: Props) {
                   {!queue?.fresh && (
                     <label className="form">
                       {t(
-                        'Твой пароль руководителя в Staff Boom',
-                        'Басшы ретіндегі Staff Boom құпиясөзің',
+                        'Твой пароль руководителя в STAFF',
+                        'Басшы ретіндегі STAFF құпиясөзің',
                       )}
                       <input
                         type="password"

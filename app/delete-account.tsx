@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { api, forgetView, LoginRequired, reason } from './online'
 export function DeleteAccount({
@@ -18,12 +18,18 @@ export function DeleteAccount({
   const [accept, agree] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState('')
+  const [companies, setCompanies] = useState<{ id: number; name: string; job: number }[]>()
+  useEffect(() => {
+    api<{ companies: { id: number; name: string; job: number }[] }>('companies')
+      .then((r) => setCompanies(r.companies))
+      .catch((e) => fail(reason(e)))
+  }, [account])
   return (
     <form
       className="panel pad stack deleteBox"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (!accept || busy) return
+        if (!accept || busy || !companies?.length) return
         const password = new FormData(e.currentTarget).get('password')
         wait(true)
         fail('')
@@ -32,6 +38,7 @@ export function DeleteAccount({
             account,
             password,
             confirm: accept,
+            allCompanies: companies.length,
           })
           if (data.deleted) {
             forgetView()
@@ -45,9 +52,23 @@ export function DeleteAccount({
       }}
     >
       <h2>{name}</h2>
+      {companies && (
+        <strong>
+          {t('Удаление затронет все компании', 'Барлық компаниялардан жойылады')} ·{' '}
+          {companies.map((c) => c.name).join(', ')}
+        </strong>
+      )}
+      {companies?.some((c) => c.id !== 1 && c.job === 11) && (
+        <div className="note">
+          {t(
+            'Твои компании без других сотрудников тоже удалятся. Пока в компании есть другие сотрудники, удалить аккаунт владельца нельзя.',
+            'Басқа қызметкері жоқ компанияларың да жойылады. Қызметкерлері бар компания иесінің аккаунтын жою мүмкін емес.',
+          )}
+        </div>
+      )}
       <p>
         {t(
-          'Профиль, данные входа, личные переписки, твои сообщения в общих чатах и связанные с тобой отзывы удалятся. Все устройства выйдут из Staff Boom.',
+          'Профиль, данные входа, личные переписки, твои сообщения в общих чатах и связанные с тобой отзывы удалятся. Все устройства выйдут из STAFF.',
           'Профиль, кіру деректері, жеке хаттар, топқа жазған хабарламалар мен пікірлер жойылады. Барлық құрылғыларда сеанс аяқталады.',
         )}
       </p>
@@ -60,8 +81,8 @@ export function DeleteAccount({
       <p>
         {owner
           ? t(
-              'Удалится только твой профиль. Команда продолжит работать. Новый профиль владельца можно создать через тот же аккаунт ChatGPT.',
-              'Тек сенің профилің жойылады. Топ жұмысын жалғастырады. Сол ChatGPT аккаунтымен жаңа иесі профилін құруға болады.',
+              'Команда Coffee Boom продолжит работать. Новый профиль владельца можно создать через тот же аккаунт ChatGPT.',
+              'Coffee Boom тобы жұмысын жалғастырады. Сол ChatGPT аккаунтымен жаңа иесі профилін құруға болады.',
             )
           : t(
               'Чтобы вернуться в команду, понадобится новое приглашение.',
@@ -69,7 +90,7 @@ export function DeleteAccount({
             )}
       </p>
       <label className="form">
-        {t('Пароль Staff Boom', 'Staff Boom құпиясөзі')}
+        {t('Пароль STAFF', 'STAFF құпиясөзі')}
         <input
           type="password"
           name="password"
@@ -79,7 +100,13 @@ export function DeleteAccount({
         />
       </label>
       <label className="row agree">
-        <input type="checkbox" checked={accept} onChange={(e) => agree(e.target.checked)} required />
+        <input
+          type="checkbox"
+          disabled={!companies?.length}
+          checked={accept}
+          onChange={(e) => agree(e.target.checked)}
+          required
+        />
         {t(
           'Я понимаю, что восстановить профиль будет нельзя.',
           'Профильді қалпына келтіру мүмкін емес екенін түсінемін.',
@@ -90,7 +117,7 @@ export function DeleteAccount({
           {error}
         </div>
       )}
-      <button className="btn" type="submit" disabled={!accept || busy}>
+      <button className="btn" type="submit" disabled={!accept || busy || !companies?.length}>
         <Trash2 />
         {t('Удалить мой аккаунт навсегда', 'Аккаунтымды біржола жою')}
       </button>

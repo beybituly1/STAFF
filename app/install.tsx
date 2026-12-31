@@ -59,7 +59,7 @@ export function InstallHelp({ kk }: { kk: boolean }) {
       <div className="stack">
         {prompt && (
           <button className="btn" onClick={prompt} type="button">
-            {kk ? 'Staff Boom орнату' : 'Установить Staff Boom'}
+            {kk ? 'STAFF орнату' : 'Установить STAFF'}
           </button>
         )}
         <p>

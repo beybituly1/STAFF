@@ -70,13 +70,14 @@ import {
   type DB,
 } from '../lib/boom/model'
 import { type Command, canReview } from '../lib/boom/actions'
+import { Companies, Licenses, ReplaceBackup, BusinessFields, details, formatDate } from './companies'
+import { pilot, daysLeft, dayMs } from '../lib/boom/company'
 import { DeleteAccount } from './delete-account'
 import { Quick } from './quick'
 import { api, leave, LoginRequired, reason, type Device, type Session } from './online'
 const img = (name: string) => '/art/' + name + '.webp'
 const logo = '/art/icon192.png',
-  mark = '/art/mark.png',
-  brand = '/art/wordmark.png'
+  mark = '/art/mark.png'
 const calendarDate = (iso: string) => new Date(iso + 'T12:00:00')
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const monthAdd = (m: string, k: number) => {
@@ -97,7 +98,7 @@ const kkTitles = [
   'Бар менеджері',
   'Бас аспаз',
   'Басқарушы',
-  'Staff Boom иесі',
+  'Компания иесі',
 ]
 
 const get = (k: string) => {
@@ -140,8 +141,10 @@ export function App({
   exit,
   device,
   ownerLink,
+  chooseCompany,
   passwordChanged,
 }: {
+  chooseCompany: (s: Session) => void
   ownerLink: string
   passwordChanged: () => void
   online: Session
@@ -222,7 +225,23 @@ export function App({
     manager = me.job === 10,
     owner = me.job === 11,
     dept = manager ? lead : me.job
-  const recoveryLink = owner ? ownerLink : '/?recover=1'
+  const company = db.company ?? pilot
+  const platform = !db.company && owner
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!db.company) return
+    const tick = () => setNow(Date.now())
+    const timer = window.setInterval(tick, 30000)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', tick)
+    }
+  }, [db.company?.id])
+  const expired = !!db.company && db.company.until <= now
+  const left = db.company ? daysLeft(db.company.until, now) : 0
+  const daysLabel = left === 1 ? 'день' : left >= 2 && left <= 4 ? 'дня' : 'дней'
+  const recoveryLink = platform ? ownerLink : '/?recover=1'
   const jobs = permissions(dept)
   const shifts = db.shifts.filter((s) => s.uid === me.id).sort((a, b) => a.day.localeCompare(b.day))
   const managed = (s: Shift) => s.b === b && group(s.job) === dept
@@ -237,10 +256,12 @@ export function App({
   const team = db.users.filter((p) => p.base === b && jobs.includes(p.job) && p.active)
   const sessions = db.notes.filter((n) => n.to === me.id)
   const bySite = new Map(db.branches.map((z) => [z.id, z]))
-  const orgs = directory.flatMap(({ id }) => {
-    const z = bySite.get(id)
-    return z?.enabled ? [z] : []
-  })
+  const orgs = db.company
+    ? db.branches.filter((z) => z.enabled)
+    : directory.flatMap(({ id }) => {
+        const z = bySite.get(id)
+        return z?.enabled ? [z] : []
+      })
   const pending = (s: Shift) =>
     db.requests.find((r) => (r.shift === s.id || r.returnShift === s.id) && live(r))
   const market = db.requests
@@ -326,6 +347,15 @@ export function App({
     }
   }, [db.revision, db.today, refreshed, view])
   async function act(command: Command, message = ''): Promise<string | undefined> {
+    if (expired && !['profile', 'read'].includes(command.kind)) {
+      info(
+        t(
+          'Только просмотр. Нужно продлить доступ компании.',
+          'Тек көру. Компанияның кіру мерзімін ұзарту қажет.',
+        ),
+      )
+      return
+    }
     if (sending.current) {
       info(t('Дождитесь сохранения', 'Сақталуын күтіңіз'))
       return
@@ -421,9 +451,14 @@ export function App({
   )
   const mobileBar = (
     <div className="mobilebar">
-      <button className="miniLogo" onClick={() => go('home', true)}>
-        <img src={logo} />
-        Staff Boom
+      <button
+        className="miniLogo"
+        aria-label={t('Мои компании', 'Менің компанияларым')}
+        onClick={() => (view === 'companies' ? back() : go('companies'))}
+      >
+        <img alt="" src={logo} />
+        <span>{company.name}</span>
+        <ChevronsUpDown size={14} />
       </button>
       {demoProfile}
     </div>
@@ -500,7 +535,16 @@ export function App({
     </button>
   )
   const branchLink = (n: number) => (
-    <a className="link" target="_blank" rel="noreferrer" href={mapUrl(branch(n))}>
+    <a
+      className="link"
+      target="_blank"
+      rel="noreferrer"
+      href={
+        db.company
+          ? 'https://2gis.kz/search/' + encodeURIComponent(company.city + ', ' + branch(n).address)
+          : mapUrl(branch(n))
+      }
+    >
       <Navigation size={16} />
       2ГИС
       <ArrowUpRight size={14} />
@@ -580,7 +624,11 @@ export function App({
             <Right />
           </button>
         ))}
-        <button className="panel row readiness" onClick={() => act({ kind: 'ready', on: !me.ready })}>
+        <button
+          className="panel row readiness"
+          disabled={expired}
+          onClick={() => act({ kind: 'ready', on: !me.ready })}
+        >
           <span className="pastel">
             <CalendarCheck size={19} />
           </span>
@@ -833,7 +881,7 @@ export function App({
               {[
                 t('Только в ', 'Тек ') + branch(s.b).name,
                 t('В выбранных филиалах', 'Таңдалған филиалдарда'),
-                t('Во всех филиалах Алматы', 'Алматының барлық филиалында'),
+                t('Во всех филиалах компании', 'Компанияның барлық филиалында'),
               ].map((v, i) => {
                 let x = ['local', 'some', 'all'][i],
                   I = [Store, Pin, Globe][i]
@@ -1195,7 +1243,7 @@ export function App({
             {t('Мои заявки', 'Өтінімдерім')}
           </button>
         </div>
-        {navs([t('Список', 'Тізім'), t('На карте', 'Картада')])}
+        {!db.company && navs([t('Список', 'Тізім'), t('На карте', 'Картада')])}
         <div className="filters">
           <button
             className={'chip ' + (date || where || onlyFav || own ? 'tint' : '')}
@@ -1253,7 +1301,7 @@ export function App({
             </button>
           </div>
         )}
-        {tab === 1 ? (
+        {!db.company && tab === 1 ? (
           <BranchMap
             kk={kk}
             key={visible.map((s) => s.id).join()}
@@ -1451,7 +1499,7 @@ export function App({
           today={TODAY}
           kk={kk}
           t={t}
-          canEdit={(owner || manager) && me.sites.includes(z.id)}
+          canEdit={!expired && (owner || manager) && me.sites.includes(z.id)}
           save={async (week) =>
             (await act(
               { kind: 'branchHours', b: z.id, week },
@@ -1916,123 +1964,127 @@ export function App({
             {t('Руководители отделов', 'Бөлім басшылары')}
           </button>
         ) : (
-          <div className="panel pad stack">
-            <div className="row">
-              <KeyRound size={20} color="#a65326" />
-              <h3>{t('Приглашение', 'Шақыру')}</h3>
-            </div>
-            <div className="minor">
-              {branch(b).name} · {t('для одного сотрудника', 'бір адамға')}
-            </div>
-            <select
-              aria-label="Должность"
-              value={j}
-              onChange={(e) => {
-                J(+e.target.value)
-                setSince('')
-              }}
-            >
-              {options.map((i) => (
-                <option key={i} value={i}>
-                  {role(i)}
-                </option>
-              ))}
-            </select>
-            {code && (
-              <div className="between code">
-                <b>{code.code}</b>
+          !expired && (
+            <div className="panel pad stack">
+              <div className="row">
+                <KeyRound size={20} color="#a65326" />
+                <h3>{t('Приглашение', 'Шақыру')}</h3>
+              </div>
+              <div className="minor">
+                {branch(b).name} · {t('для одного сотрудника', 'бір адамға')}
+              </div>
+              <select
+                aria-label="Должность"
+                value={j}
+                onChange={(e) => {
+                  J(+e.target.value)
+                  setSince('')
+                }}
+              >
+                {options.map((i) => (
+                  <option key={i} value={i}>
+                    {role(i)}
+                  </option>
+                ))}
+              </select>
+              {code && (
+                <div className="between code">
+                  <b>{code.code}</b>
+                  <button
+                    aria-label="Скопировать код"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(code.code)
+                        info(t('Код скопирован', 'Көшірілді'))
+                      } catch {
+                        info(code.code)
+                      }
+                    }}
+                  >
+                    <Copy />
+                  </button>
+                </div>
+              )}
+              {code && (
                 <button
-                  aria-label="Скопировать код"
+                  className="btn warm"
                   onClick={async () => {
+                    const text =
+                      'STAFF · ' +
+                      company.name +
+                      ' · ' +
+                      branch(b).name +
+                      ' · ' +
+                      role(j) +
+                      '\n' +
+                      location.origin +
+                      '/\nКод приглашения на 48 часов — ' +
+                      code.code
                     try {
-                      await navigator.clipboard.writeText(code.code)
-                      info(t('Код скопирован', 'Көшірілді'))
-                    } catch {
-                      info(code.code)
+                      if (navigator.share) {
+                        await navigator.share({ title: 'STAFF', text })
+                      } else {
+                        await navigator.clipboard.writeText(text)
+                        info(t('Ссылка и код скопированы', 'Сілтеме мен код көшірілді'))
+                      }
+                    } catch (err) {
+                      if (!(err instanceof DOMException && err.name === 'AbortError'))
+                        info(t('Скопируйте код вручную', 'Кодты қолмен көшіріңіз'))
                     }
                   }}
                 >
-                  <Copy />
+                  <Send size={17} />
+                  {t('Поделиться приглашением', 'Шақыруды бөлісу')}
                 </button>
-              </div>
-            )}
-            {code && (
+              )}
               <button
-                className="btn warm"
+                className="btn"
                 onClick={async () => {
-                  const text =
-                    'Staff Boom · ' +
-                    branch(b).name +
-                    ' · ' +
-                    role(j) +
-                    '\n' +
-                    location.origin +
-                    '/\nКод приглашения на 48 часов — ' +
-                    code.code
-                  try {
-                    if (navigator.share) {
-                      await navigator.share({ title: 'Staff Boom', text })
-                    } else {
-                      await navigator.clipboard.writeText(text)
-                      info(t('Ссылка и код скопированы', 'Сілтеме мен код көшірілді'))
-                    }
-                  } catch (err) {
-                    if (!(err instanceof DOMException && err.name === 'AbortError'))
-                      info(t('Скопируйте код вручную', 'Кодты қолмен көшіріңіз'))
-                  }
+                  const code = await act({ kind: 'invite', b, job: j })
+                  if (code) setSince(code)
                 }}
               >
-                <Send size={17} />
-                {t('Поделиться приглашением', 'Шақыруды бөлісу')}
+                <UserRoundPlus />
+                {code
+                  ? t('Создать ещё один код', 'Тағы код жасау')
+                  : t('Создать код приглашения', 'Шақыру кодын жасау')}
               </button>
-            )}
-            <button
-              className="btn"
-              onClick={async () => {
-                const code = await act({ kind: 'invite', b, job: j })
-                if (code) setSince(code)
-              }}
-            >
-              <UserRoundPlus />
-              {code
-                ? t('Создать ещё один код', 'Тағы код жасау')
-                : t('Создать код приглашения', 'Шақыру кодын жасау')}
-            </button>
-            {real && (
-              <p>
-                {t(
-                  'Код действует 48 часов. Передайте его только приглашённому сотруднику.',
-                  'Код 48 сағат жарамды.',
-                )}
-              </p>
-            )}
-            <details>
-              <summary>{t('Выданные коды', 'Берілген кодтар')}</summary>
-              {db.invites
-                .filter((i) => i.b === b && options.includes(i.job))
-                .map((i, index) => (
-                  <div className="between" key={index}>
-                    <p>
-                      {i.used ? '✓' : i.code} · {role(i.job)}
-                    </p>
-                    {!i.used && (
-                      <button
-                        className="link danger"
-                        onClick={() => {
-                          if (confirm(t('Отозвать приглашение?', 'Кодты жою керек пе?')))
-                            act(
-                              { kind: 'revoke', code: i.code },
-                              t('Приглашение отозвано', 'Код жойылды'),
-                            )
-                        }}
-                      >
-                        {t('Отозвать', 'Жою')}
-                      </button>
-                    )}
-                  </div>
-                ))}
-            </details>
-          </div>
+              {real && (
+                <p>
+                  {t(
+                    'Код действует 48 часов. Передайте его только приглашённому сотруднику.',
+                    'Код 48 сағат жарамды.',
+                  )}
+                </p>
+              )}
+              <details>
+                <summary>{t('Выданные коды', 'Берілген кодтар')}</summary>
+                {db.invites
+                  .filter((i) => i.b === b && options.includes(i.job))
+                  .map((i, index) => (
+                    <div className="between" key={index}>
+                      <p>
+                        {i.used ? '✓' : i.code} · {role(i.job)}
+                      </p>
+                      {!i.used && (
+                        <button
+                          className="link danger"
+                          onClick={() => {
+                            if (confirm(t('Отозвать приглашение?', 'Кодты жою керек пе?')))
+                              act(
+                                { kind: 'revoke', code: i.code },
+                                t('Приглашение отозвано', 'Код жойылды'),
+                              )
+                          }}
+                        >
+                          {t('Отозвать', 'Жою')}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+              </details>
+            </div>
+          )
         )}
         <input
           type="search"
@@ -2065,21 +2117,25 @@ export function App({
     }
     return (
       <>
-        <h1>Staff Boom</h1>
+        <h1>{company.name}</h1>
         <p>{role(11)}</p>
         <div className="hero short">
-          <em>Алматы · Пилот</em>
+          <em>
+            {company.city} · {db.company?.sector ?? t('Пилот', 'Пилот')}
+          </em>
           <b>
             {orgs.length} {t(plural(orgs.length, 'филиал', 'филиала', 'филиалов'), 'филиал')}
           </b>
           <span>
             {db.users.length - 1}{' '}
-            {t(plural(db.users.length - 1, 'аккаунт', 'аккаунта', 'аккаунтов'), 'аккаунт')}
+            {t(plural(db.users.length - 1, 'сотрудник', 'сотрудника', 'сотрудников'), 'қызметкер')}
           </span>
         </div>
         <button className="btn" onClick={() => go('team', true)}>
           <UserRoundPlus />
-          {t('Пригласить управляющего', 'Басқарушыны шақыру')}
+          {expired
+            ? t('Управляющие', 'Басқарушылар')
+            : t('Пригласить управляющего', 'Басқарушыны шақыру')}
         </button>
         <p>
           {t(
@@ -2088,6 +2144,9 @@ export function App({
           )}
         </p>
         <div className="panel group">
+          {rowLink(t('Мои компании', 'Менің компанияларым'), 'companies', Store)}
+          {platform && rowLink(t('Доступ компаний', 'Компанияларға кіру'), 'licenses', Cal)}
+          {db.company && !expired && rowLink(t('Добавить филиал', 'Филиал қосу'), 'addBranch', Store)}
           {[
             t('Управляющие', 'Басқарушылар'),
             t('Филиалы', 'Филиалдар'),
@@ -2186,12 +2245,13 @@ export function App({
               }}
             >
               <label className="form">
-                {t('Имя для команды', 'Топтағы атың')}
+                {t('Имя и фамилия', 'Аты-жөніңіз')}
                 <input
                   defaultValue={u.name}
                   required
                   name="name"
-                  autoComplete="nickname"
+                  autoComplete="name"
+                  placeholder={t('Алия Садыкова', 'Әлия Садықова')}
                   minLength={2}
                   maxLength={40}
                 />
@@ -2296,10 +2356,12 @@ export function App({
         {self && (
           <div className="panel group">
             {!boss && rowLink(t('Мои заявки и отклики', 'Өтінімдерім'), 'mine', Swap)}
+            {rowLink(t('Мои компании', 'Менің компанияларым'), 'companies', Store)}
             {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
             {rowLink(t('Филиалы и избранное', 'Филиалдар мен таңдаулылар'), 'branches', Store)}
             {boss && rowLink(t('История решений', 'Шешімдер тарихы'), 'logs', History)}
             {rowLink(t('Быстрый вход', 'Жылдам кіру'), 'security', KeyRound)}
+            {rowLink(t('Резервный код', 'Қосалқы код'), 'backup', ShieldUser)}
             {rowLink(t('Изменить пароль', 'Құпиясөзді өзгерту'), 'password', KeyRound)}
             {boss &&
               rowLink(
@@ -2430,27 +2492,29 @@ export function App({
             )
           })}
         </div>
-        <form
-          className="compose row"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (!memo.trim()) return
-            if ((await act({ kind: 'chat', to: arg, body: memo, ref: req?.id })) !== undefined) {
-              T('')
-              requestAnimationFrame(() => body.current?.scrollTo(0, body.current.scrollHeight))
-            }
-          }}
-        >
-          <input
-            value={memo}
-            placeholder={t('Сообщение', 'Хабарлама')}
-            maxLength={650}
-            onChange={(e) => T(e.target.value)}
-          />
-          <button className="circle" aria-label="Отправить" disabled={!memo.trim()}>
-            <Send size={19} />
-          </button>
-        </form>
+        {!expired && (
+          <form
+            className="compose row"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!memo.trim()) return
+              if ((await act({ kind: 'chat', to: arg, body: memo, ref: req?.id })) !== undefined) {
+                T('')
+                requestAnimationFrame(() => body.current?.scrollTo(0, body.current.scrollHeight))
+              }
+            }}
+          >
+            <input
+              value={memo}
+              placeholder={t('Сообщение', 'Хабарлама')}
+              maxLength={650}
+              onChange={(e) => T(e.target.value)}
+            />
+            <button className="circle" aria-label="Отправить" disabled={!memo.trim()}>
+              <Send size={19} />
+            </button>
+          </form>
+        )}
       </>
     )
   }
@@ -2493,11 +2557,65 @@ export function App({
   }
   function screen() {
     switch (view) {
+      case 'companies':
+        return (
+          <>
+            {top(t('Мои компании', 'Менің компанияларым'))}
+            <Companies
+              t={t}
+              role={role}
+              current={company.id}
+              active={me.name}
+              choose={chooseCompany}
+              back={back}
+              showLicenses={platform ? () => go('licenses') : undefined}
+            />
+          </>
+        )
+      case 'licenses':
+        return platform ? (
+          <>
+            {top(t('Доступ компаний', 'Компанияларға кіру'))}
+            <Licenses account={id} t={t} />
+          </>
+        ) : null
+      case 'backup':
+        return (
+          <>
+            {top(t('Резервный код', 'Қосалқы код'))}
+            <ReplaceBackup account={id} t={t} back={back} />
+          </>
+        )
+      case 'addBranch':
+        return db.company && owner ? (
+          <>
+            {top(t('Новый филиал', 'Жаңа филиал'))}
+            <form
+              className="stack"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                const result = await act(
+                  { kind: 'addBranch', place: details(new FormData(e.currentTarget)) },
+                  t('Филиал добавлен', 'Филиал қосылды'),
+                )
+                if (result) {
+                  Site(+result)
+                  go('branch~' + result)
+                }
+              }}
+            >
+              <BusinessFields t={t} branchOnly />
+              <button className="btn" disabled={saving || expired}>
+                {t('Добавить филиал', 'Филиал қосу')}
+              </button>
+            </form>
+          </>
+        ) : null
       case 'delete-account':
         return (
           <>
             {top(t('Удаление аккаунта', 'Аккаунтты жою'))}
-            <DeleteAccount name={me.name} account={id} owner={owner} back={back} t={t} />
+            <DeleteAccount name={me.name} account={id} owner={platform} back={back} t={t} />
           </>
         )
       case 'password':
@@ -2506,7 +2624,7 @@ export function App({
             {top(t('Изменить пароль', 'Құпиясөзді өзгерту'))}
             <section className="panel pad stack">
               <a className="link" target="_top" href={recoveryLink}>
-                {owner
+                {platform
                   ? t('Восстановить через ChatGPT', 'ChatGPT арқылы қалпына келтіру')
                   : t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
               </a>
@@ -2560,8 +2678,18 @@ export function App({
                 )}
               </p>
             )}
-            {navs([t('Все', 'Барлығы'), t('Избранные', 'Таңдаулылар'), t('Справка', 'Анықтама')])}
+            {navs([
+              t('Все', 'Барлығы'),
+              t('Избранные', 'Таңдаулылар'),
+              ...(!db.company ? [t('Справка', 'Анықтама')] : []),
+            ])}
+            {db.company && owner && !expired && (
+              <button className="btn warm" onClick={() => go('addBranch')}>
+                {t('Добавить филиал', 'Филиал қосу')}
+              </button>
+            )}
             <Directory
+              showReferences={!db.company}
               orgs={orgs}
               tab={tab}
               fav={me.fav}
@@ -2770,9 +2898,11 @@ export function App({
         <div className="banner">
           <div className="row">
             <img className="brandMark" alt="" src={mark} />
-            <img className="word" src={brand} alt="Staff Boom" />
+            <strong className="staffWord">STAFF</strong>
           </div>
-          <p>Алматы · Пилот</p>
+          <p>
+            {company.city} · {company.name}
+          </p>
           <img alt="" className="cup" src={img('cup')} />
         </div>
         <div className="between">
@@ -2788,6 +2918,7 @@ export function App({
             </div>
             <Right size={18} />
           </button>
+          {rowLink(t('Мои компании', 'Менің компанияларым'), 'companies', Store)}
           {rowLink(t('Уведомления', 'Хабарламалар'), 'alerts', Bell)}
           {rowLink(t('Филиалы', 'Филиалдар'), 'branches', Store)}
         </div>
@@ -2812,6 +2943,37 @@ export function App({
           </button>
         )}
         <div ref={body} className={'scroll view-' + view} key={page + id}>
+          {db.company && (expired || (owner && view === 'home')) && (
+            <section className={'companyTerm' + (expired ? ' ended' : '')}>
+              <strong>
+                {expired
+                  ? t('Только просмотр', 'Тек көру')
+                  : db.company.until === db.company.started + 14 * dayMs
+                    ? t(
+                        'Пробный период · ' +
+                          (left === 1 ? 'остался ' : 'осталось ') +
+                          left +
+                          ' ' +
+                          daysLabel,
+                        'Сынақ мерзімі · ' + left + ' күн қалды',
+                      )
+                    : t('Доступ продлён', 'Мерзім ұзартылды')}
+              </strong>
+              <small>
+                {expired
+                  ? t(
+                      'Для изменений нужно продлить доступ компании.',
+                      'Өзгеріс енгізу үшін компанияның кіру мерзімін ұзарту қажет.',
+                    )
+                  : t('Доступ до ', 'Дейін ') + formatDate(db.company.until)}
+              </small>
+              {owner && (
+                <small>
+                  {t('Номер компании для продления', 'Ұзартуға арналған компания нөмірі')} · {company.id}
+                </small>
+              )}
+            </section>
+          )}
           {view === 'home' && boss && (
             <RecoveryInbox
               account={id}
@@ -2832,7 +2994,7 @@ export function App({
               </span>
             </button>
           )}
-          {view === 'home' && !online.pin && !online.face && (
+          {view === 'home' && !expired && !online.pin && !online.face && (
             <button className="warm setupQuick row" onClick={() => go('security')}>
               <KeyRound size={21} />
               <span className="grow">

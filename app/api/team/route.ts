@@ -3,24 +3,28 @@ import { getChatGPTUser } from '../../chatgpt-auth'
 import { credentials, permitted } from '../../../lib/boom/access'
 import { recovery } from '../../../lib/boom/recovery'
 import { passkeys } from '../../../lib/boom/passkeys'
-import { eraseProfile } from '../../../lib/boom/account'
-import { check, syncBranches } from '../../../lib/boom/model'
 import {
-  emptyTeam,
-  session,
-  dateNow,
-  change,
-  enroll,
-  findProfile,
-  type Data,
-} from '../../../lib/boom/team'
+  addTeam,
+  backupValue,
+  backupHash,
+  workspaceIds,
+  readRow,
+  unpack,
+  pack,
+  summaries,
+  removeAll,
+  retry,
+} from '../../../lib/boom/workspaces'
+import { dayMs } from '../../../lib/boom/company'
+import { check } from '../../../lib/boom/model'
+import { emptyTeam, session, change, enroll, findProfile, type Data } from '../../../lib/boom/team'
 
 export const dynamic = 'force-dynamic'
 const problem = (error: string, status: number) =>
   Response.json({ error }, { status, headers: { 'Cache-Control': 'private, no-store' } })
 
 export async function POST(request: Request) {
-  if (!permitted(request)) return problem('Откройте Staff Boom в браузере', 403)
+  if (!permitted(request)) return problem('Откройте STAFF в браузере', 403)
   const db = env.DB
   if (!db || !env.STAFF_LOGIN_SECRET || !env.STAFF_OWNER_EMAIL)
     return problem('Команда ещё не настроена', 503)
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
       startup && !legacy ? 'entry' : op === 'pause' || op === 'resume' || op === 'state' ? op : 'check',
     )
     if (op === 'pause' || op === 'resume')
-      return actor ? send({ ok: true }) : problem('Снова войдите в Staff Boom', 401)
+      return actor ? send({ ok: true }) : problem('Снова войдите в STAFF', 401)
     let login = false
     if (legacy || op === 'ownerReset') {
       const identity = await getChatGPTUser()
@@ -63,7 +67,7 @@ export async function POST(request: Request) {
         key: 'id_' + identity.userId,
         owner: identity.email.trim().toLowerCase() === env.STAFF_OWNER_EMAIL.trim().toLowerCase(),
       }
-    } else if (op === 'register') {
+    } else if (op === 'register' || op === 'registerCompany') {
       actor = { key: 'phone_' + crypto.randomUUID(), owner: false }
     } else if (op === 'login' || op === 'unlock' || viaKey) {
       const key =
@@ -82,19 +86,53 @@ export async function POST(request: Request) {
         return send({ screen: 'login', ...quick })
       }
     }
-    if (!actor && op !== 'requestReset' && op !== 'finishReset')
-      return problem('Снова войдите в Staff Boom', 401)
-    const row = await db
-      .prepare('SELECT revision,payload FROM workspace WHERE id=1')
-      .first<{ revision: number; payload: string }>()
-    const data: Data = row ? JSON.parse(row.payload) : emptyTeam()
-    syncBranches(data.db)
-    const today = dateNow()
-    data.db.today = today
+    const isNewCompany = op === 'registerCompany'
+    const adding = op === 'createCompany' || op === 'joinCompany'
+    const publicReset = ['requestReset', 'finishReset', 'restoreBackup'].includes(op)
+    if (!actor && !publicReset) return problem('Снова войдите в STAFF', 401)
+    const ids = actor ? await workspaceIds(db, actor.key) : []
+    if (actor && (isNewCompany || (op === 'register' && !legacy) || adding)) {
+      if (adding && !ids.length) return problem('Снова войдите в STAFF', 401)
+      const r = await addTeam(
+        db,
+        auth,
+        actor,
+        input,
+        isNewCompany || op === 'createCompany',
+        !adding,
+        ids,
+      )
+      return send({
+        ...session(r.data, actor),
+        backupCode: r.backup,
+        created: true,
+        ...(!adding ? await auth.start(actor.key) : {}),
+      })
+    }
+    // Only the original ChatGPT-linked pilot uses workspace 1 as a bootstrap.
+    // Every session operation is scoped by membership AND the profile in the selected row.
+    let wid = legacy || op === 'ownerReset' ? 1 : ids[0] || 1
+    if (publicReset) {
+      const phone = await auth.phoneId(input.phone)
+      const raw = await db
+        .prepare('SELECT companies FROM staff_login WHERE phone=?')
+        .bind(phone)
+        .first<string>('companies')
+      if (raw) wid = JSON.parse(raw)[0]
+    } else if (!legacy && op !== 'ownerReset' && input.workspace != null) {
+      if (ids.includes(input.workspace)) wid = input.workspace
+      else if (!login && !startup) return problem('Компания недоступна', 403)
+    }
+    const row = await readRow(db, wid)
+    if (!row && wid !== 1) return problem('Компания недоступна', 403)
+    const data: Data = row ? unpack(row) : emptyTeam()
+    const today = data.db.today!
     const reset = recovery(db, auth, data)
     if (op === 'requestReset') return send(await reset.requestReset(input.phone))
     if (op === 'finishReset') return send(await reset.finish(input.phone, input.code, input.password))
-    if (!actor) return problem('Снова войдите в Staff Boom', 401)
+    if (op === 'restoreBackup')
+      return send(await reset.restoreBackup(input.phone, input.code, input.password))
+    if (!actor) return problem('Снова войдите в STAFF', 401)
     const profile = findProfile(data, actor)
     if (op === 'ownerReset') return send(await reset.ownerFinish(actor, input))
     if (legacy && startup) {
@@ -112,7 +150,7 @@ export async function POST(request: Request) {
     }
     if (op === 'register') {
       await auth.byAddress('register', 35)
-      check(input.consent === true, 'Подтвердите участие в пилоте')
+      check(input.consent === true, 'Подтвердите согласие на хранение данных')
       if (legacy) check(actor.owner || profile, 'Для нового сотрудника нужен код приглашения')
       let id = profile?.id
       if (!id) id = enroll(data, actor, input).id
@@ -158,32 +196,68 @@ export async function POST(request: Request) {
         )),
       })
     if (startup) return send({ ...session(data, actor), ...quick, unlockKey: auth.resumed() })
+    if (op === 'companies') return send({ companies: await summaries(db, actor, ids) })
+    if (op === 'switchCompany') {
+      check(ids.includes(input.companyId), 'Компания недоступна')
+      const nextRow = await readRow(db, input.companyId)
+      check(nextRow, 'Компания недоступна')
+      const next = unpack(nextRow)
+      check(findProfile(next, actor), 'Компания недоступна')
+      return send(session(next, actor))
+    }
+    if (op === 'backupCode') {
+      check(input.account === profile.id, 'Войдите в свой профиль')
+      await auth.confirmPassword(actor.key, input.password)
+      const backupCode = backupValue()
+      const saved = await db
+        .prepare('UPDATE staff_login SET backup=? WHERE actor=?')
+        .bind(await backupHash(auth, actor.key, backupCode), actor.key)
+        .run()
+      check(saved.meta.changes === 1, retry)
+      return send({ backupCode })
+    }
+    if (op === 'licenses' || op === 'extendCompany') {
+      check(
+        wid === 1 && profile.job === 11 && actor.key.startsWith('id_') && profile.id === input.account,
+        'Доступ только у владельца STAFF',
+      )
+      if (op === 'licenses') {
+        const result = await db
+          .prepare(
+            "SELECT id,json_extract(payload,'$.db.company.name') name,json_extract(payload,'$.db.company.city') city,json_extract(payload,'$.db.company.started') started,json_extract(payload,'$.db.company.until') until FROM workspace WHERE id>1 ORDER BY until,id",
+          )
+          .all()
+        return send({ companies: result.results })
+      }
+      check(
+        Number.isInteger(input.companyId) && input.companyId > 1 && [14, 30, 90].includes(input.days),
+        'Проверьте компанию и срок',
+      )
+      await auth.confirmPassword(actor.key, input.password)
+      const target = await readRow(db, input.companyId)
+      check(target, 'Компания недоступна')
+      const tenant = unpack(target),
+        company = tenant.db.company
+      check(company && company.until === input.until, 'Срок изменился. Обновите список.')
+      company.until = Math.max(Date.now(), company.until) + input.days * dayMs
+      tenant.db.revision++
+      const written = await db
+        .prepare('UPDATE workspace SET payload=?,revision=? WHERE id=? AND revision=?')
+        .bind(pack(tenant), tenant.db.revision, input.companyId, target.revision)
+        .run()
+      check(written.meta.changes === 1, retry)
+      return send({ until: company.until })
+    }
     if (op === 'confirmPassword' || op === 'deleteAccount') {
       check(input.account === profile.id, 'Можно изменить только свой профиль')
       if (op === 'deleteAccount') check(input.confirm === true, 'Подтвердите удаление аккаунта')
       await auth.confirmPassword(actor.key, input.password)
       if (op === 'confirmPassword') return send(await auth.start(actor.key))
-      check(row, 'Не удалось найти профиль')
-      eraseProfile(data, actor, profile.id)
-      data.db.revision = row.revision + 1
-      // The three credential deletes run under the same optimistic version
-      // guard as the team update. D1 rolls back the entire batch on failure.
-      const commands = ['staff_grant', 'staff_passkey', 'staff_login'].map((table) =>
-        db
-          .prepare(
-            'DELETE FROM ' +
-              table +
-              ' WHERE actor=? AND EXISTS (SELECT 1 FROM workspace WHERE id=1 AND revision=?)',
-          )
-          .bind(actor.key, row.revision),
+      check(
+        ids.length === 1 || input.allCompanies === ids.length,
+        'Подтвердите удаление аккаунта во всех компаниях',
       )
-      commands.push(
-        db
-          .prepare('UPDATE workspace SET revision=?, payload=? WHERE id=1 AND revision=?')
-          .bind(data.db.revision, JSON.stringify(data), row.revision),
-      )
-      const deleted = await db.batch(commands)
-      check(deleted[3].meta.changes === 1, 'Данные обновились. Повторите удаление.')
+      await removeAll(db, actor, ids)
       auth.forget()
       return send({ deleted: true })
     }
@@ -235,22 +309,27 @@ export async function POST(request: Request) {
     if (input.account !== profile.id) return problem('Сначала войдите в команду', 403)
     if (input.revision !== data.db.revision)
       return send({ ...session(data, actor), conflict: true }, 409)
+    if (
+      data.db.company &&
+      data.db.company.until <= Date.now() &&
+      !['read', 'profile'].includes(input.command?.kind)
+    ) {
+      return problem('Срок доступа истёк. Доступен только просмотр.', 400)
+    }
     const result = change(data, actor, input.command)
     const revision = ++data.db.revision,
-      value = JSON.stringify(data)
-    check(
-      new TextEncoder().encode(value).byteLength <= 1700000,
-      'Пилотная база заполнена. Сообщите владельцу команды.',
-    )
+      value = pack(data)
     const saved = await db
-      .prepare('UPDATE workspace SET revision=?,payload=? WHERE id=1 AND revision=?')
-      .bind(revision, value, row!.revision)
+      .prepare('UPDATE workspace SET revision=?,payload=? WHERE id=? AND revision=?')
+      .bind(revision, value, wid, row!.revision)
       .run()
     if (!saved.meta.changes) return problem('Данные изменились. Обновите экран и повторите.', 409)
     return send(session(data, actor, result))
   } catch (e) {
+    if (e instanceof Error && /NOT NULL constraint failed: staff_login/.test(e.message))
+      return problem(retry, 409)
     if (e instanceof Error && /UNIQUE constraint failed: staff_login/.test(e.message))
-      return send({ error: 'Номер или профиль уже зарегистрирован. Войдите с паролем.' }, 400)
+      return send({ error: 'Номер уже зарегистрирован. Войдите и откройте «Мои компании».' }, 400)
     if (e instanceof Error && e.constructor === Error && /^(?:[А-ЯЁа-яё]|PIN )/u.test(e.message))
       return send({ error: e.message }, 400)
     return problem('Не удалось выполнить действие. Попробуйте ещё раз.', 500)

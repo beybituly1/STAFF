@@ -49,6 +49,7 @@ function CoverTile({ site }: { site: Location }) {
   ) : null
 }
 export function Directory({
+  showReferences,
   orgs,
   tab,
   fav,
@@ -59,6 +60,7 @@ export function Directory({
   kk,
   today,
 }: {
+  showReferences: boolean
   orgs: Branch[]
   tab: number
   fav: number[]
@@ -87,16 +89,16 @@ export function Directory({
       ].join(' '),
     )
   const teams = tab === 2 ? [] : orgs.filter((s) => match(s) && (!tab || fav.includes(s.id)))
-  const info = tab === 1 ? [] : references.filter(match)
+  const info = tab === 1 || !showReferences ? [] : references.filter(match)
   const day = weekday(today)
   return (
     <>
       {teams.map((a) => {
-        const site = locationById(a.id)!
+        const site = locationById(a.id)
         return (
           <div className="panel branchRow" key={a.id}>
             <button className="branchOpen" onClick={() => open(a.id)}>
-              <CoverTile site={site} />
+              {site && <CoverTile site={site} />}
               <span className="locationText">
                 <strong>{a.name}</strong>
                 <span className="minor">{a.address}</span>
@@ -456,7 +458,7 @@ export function HoursCard({
               ))}
             </div>
           ))}
-          {z.week && (
+          {site && z.week && (
             <button
               type="button"
               className="link"
