@@ -25,6 +25,7 @@ type Screen =
   | 'recovery'
   | 'ownerReset'
   | 'updated'
+type KeyRequest = { options: PublicKeyCredentialRequestOptionsJSON; ticket: string }
 type Initial = Session & { screen?: Screen; pin?: boolean }
 export default function Entry({
   login,
@@ -48,11 +49,13 @@ export default function Entry({
   const [deleted, confirmed] = useState(false)
   const [ticket, setTicket] = useState<OwnerTicket>()
   const ran = useRef(false)
+  const retryKey = useRef<{ request: KeyRequest; until: number } | null>(null)
   const t = (a: string, b: string) => (kk ? b : a)
   const legacy = step === 'owner' || step === 'link'
   const newAccount = step === 'register' || legacy
   const isPin = step === 'pin'
   function change(screen: Screen) {
+    retryKey.current = null
     setTicket(undefined)
     fail('')
     show(false)
@@ -114,13 +117,24 @@ export default function Entry({
       }
       let res: Session
       if (!form) {
-        const { options, ticket } = await api<{
-          options: PublicKeyCredentialRequestOptionsJSON
-          ticket: string
-        }>('keyBegin')
-        const response = await startAuthentication({ optionsJSON: options })
-        res = await api('keyLogin', { ticket, response })
+        // A tap after an automatic prompt was dismissed can open WebAuthn synchronously.
+        // Keep only unused device challenges in memory. Never retry a submitted one.
+        const cached = retryKey.current
+        retryKey.current = null
+        const request =
+          isPin && cached && cached.until > Date.now()
+            ? cached.request
+            : await api<KeyRequest>(isPin ? 'quickKeyBegin' : 'keyBegin')
+        if (isPin) {
+          if (request.options.allowCredentials?.length !== 1 || document.hidden) throw new Error()
+          retryKey.current =
+            cached?.request === request ? cached : { request, until: Date.now() + 90000 }
+        }
+        const response = await startAuthentication({ optionsJSON: request.options })
+        retryKey.current = null
+        res = await api(isPin ? 'quickKeyLogin' : 'keyLogin', { ticket: request.ticket, response })
       } else {
+        retryKey.current = null
         res = await api(newAccount ? 'register' : isPin ? 'unlock' : 'login', {
           phone: form.get('phone'),
           password: form.get('password'),
@@ -144,10 +158,9 @@ export default function Entry({
         )
       else if (!form)
         fail(
-          t(
-            'Ключ доступа не сработал. Можно повторить или войти по паролю.',
-            'Кіру кілті жұмыс істемеді. Қайталаңыз немесе құпиясөзбен кіріңіз.',
-          ),
+          isPin && pin
+            ? t('Введи PIN или нажми значок Face ID.', 'PIN енгіз немесе Face ID белгішесін бас.')
+            : t('Повтори вход с ключом или введи пароль.', 'Кілтпен қайта кір немесе құпиясөзді енгіз.'),
         )
       else {
         const msg = reason(e)

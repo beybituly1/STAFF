@@ -188,16 +188,18 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     check(issued[1].meta.changes, 'Профиль недоступен')
     cookie(kind, token, ttl / 1000)
   }
+  async function rememberedKey(who?: string) {
+    const f = await grant('face')
+    if (!f || (who && f.actor !== who)) return null
+    return db
+      .prepare('SELECT id,actor FROM staff_passkey WHERE actor=? AND id=?')
+      .bind(f.actor, f.proof)
+      .first<{ id: string; actor: string }>()
+  }
   async function devices(who?: string) {
-    const [p, f] = await Promise.all([grant('pin'), grant('face')])
+    const [p, key] = await Promise.all([grant('pin'), rememberedKey(who)])
     const pin = !!p && (!who || p.actor === who)
-    const face =
-      !!f &&
-      (!who || f.actor === who) &&
-      !!(await db
-        .prepare('SELECT 1 FROM staff_passkey WHERE actor=? AND id=?')
-        .bind(f.actor, f.proof)
-        .first())
+    const face = !!key
     return { pin, face, pinLength: pin && p && !p.proof.startsWith('v4:') ? (6 as const) : (4 as const) }
   }
   async function rememberKey(who: string, id: string) {
@@ -377,6 +379,7 @@ export function credentials(db: D1Database, secret: string, request: Request) {
     devices,
     arm,
     rememberKey,
+    rememberedKey,
     confirmPassword,
     isFresh,
     forget() {

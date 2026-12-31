@@ -45,6 +45,8 @@ export async function POST(request: Request) {
       return send({ ok: true, exit: op === 'logout' && !!(await getChatGPTUser()) })
     }
     if (op === 'keyBegin') return send(await keys.begin())
+    if (op === 'quickKeyBegin') return send(await keys.beginDevice())
+    const viaKey = op === 'keyLogin' || op === 'quickKeyLogin'
     const startup = op === 'entry'
     const legacy = (startup || op === 'register') && input.legacy === true
     let quick: { pin: boolean; face: boolean } | undefined
@@ -63,13 +65,13 @@ export async function POST(request: Request) {
       }
     } else if (op === 'register') {
       actor = { key: 'phone_' + crypto.randomUUID(), owner: false }
-    } else if (op === 'login' || op === 'unlock' || op === 'keyLogin') {
+    } else if (op === 'login' || op === 'unlock' || viaKey) {
       const key =
         op === 'login'
           ? await auth.passwordLogin(input.phone, input.password)
           : op === 'unlock'
             ? await auth.pinLogin(input.pin)
-            : await keys.login(input.ticket, input.response)
+            : await keys.login(input.ticket, input.response, op === 'quickKeyLogin')
       actor = { key, owner: false }
       login = true
     } else if (startup) {
@@ -152,7 +154,7 @@ export async function POST(request: Request) {
         ...(await auth.start(
           actor.key,
           legacy || op === 'login',
-          op === 'keyLogin' ? input.response.id : undefined,
+          viaKey ? input.response.id : undefined,
         )),
       })
     if (startup) return send({ ...session(data, actor), ...quick, unlockKey: auth.resumed() })
@@ -219,7 +221,7 @@ export async function POST(request: Request) {
       await db.batch([
         db.prepare('DELETE FROM staff_passkey WHERE actor=?').bind(actor.key),
         db
-          .prepare("DELETE FROM staff_grant WHERE kind IN ('face','enrollKey') AND actor=?")
+          .prepare("DELETE FROM staff_grant WHERE kind IN ('face','enrollKey','quickKey') AND actor=?")
           .bind(actor.key),
       ])
       return send((await auth.devices(actor.key)).pin ? { ok: true } : await auth.disarm())
