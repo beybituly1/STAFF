@@ -3,6 +3,7 @@ import { awayClock, lockDelay } from '../lib/boom/lock'
 import { Recovery, type OwnerTicket } from './recovery'
 import { PrivateEntry, Brand } from './private-access'
 import { Accepted, AcceptNotice, isHandoff, type Receipt } from './transfer'
+import { Arrival } from './arrival'
 import { Unlock } from './unlock'
 import { InstallHelp } from './install'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
@@ -34,14 +35,17 @@ type Screen =
 type KeyRequest = { options: PublicKeyCredentialRequestOptionsJSON; ticket: string }
 type Initial = Session & { screen?: Screen; pin?: boolean }
 export default function Entry({
+  preview,
   login,
   exit,
   ownerLink,
 }: {
+  preview: boolean
   login: string
   exit: string
   ownerLink: string
 }) {
+  const [arrival, move] = useState('')
   const [who, set] = useState<Session>()
   const [transfer, signal] = useState(false)
   const [receipt, received] = useState<Receipt>()
@@ -78,6 +82,12 @@ export default function Entry({
     fail('')
     go('loading')
     try {
+      const token = new URLSearchParams(location.hash.slice(1)).get('move')
+      if (token) {
+        history.replaceState(null, '', '/')
+        move(token)
+        return
+      }
       const query = new URLSearchParams(location.search)
       if (query.get('recover') === '1') {
         go('recovery')
@@ -285,6 +295,17 @@ export default function Entry({
         : { ...prev, face: d.face, pin: d.pin, pinLength: d.pinLength },
     )
   }
+  if (arrival)
+    return (
+      <Arrival
+        ticket={arrival}
+        t={t}
+        done={(s) => {
+          move('')
+          set(s)
+        }}
+      />
+    )
   if (who?.backupCode)
     return (
       <main className="gate">
@@ -297,6 +318,7 @@ export default function Entry({
     return (
       <App
         online={who}
+        preview={preview}
         key={who.id}
         chooseCompany={(s) => {
           selectCompany(s)
@@ -353,6 +375,28 @@ export default function Entry({
               {kk ? 'Русский' : 'Қазақша'}
             </button>
           </div>
+          {step === 'login' && (
+            <div className="note" style={{ display: 'block', textAlign: 'left' }}>
+              {preview && (
+                <strong>
+                  {t('Проверка переноса · только просмотр', 'Көшіруді тексеру · тек көру')}
+                  <br />
+                </strong>
+              )}
+              {t(
+                'Для первого входа выбери «Перейти в новый STAFF» в прежнем профиле.',
+                'STAFF жүйесінде жұмыс істейсің бе? Алғаш рет кіру үшін бұрынғы профиліңнен «Жаңа STAFF жүйесіне өту» тармағын таңда.',
+              )}
+              <a
+                className="link"
+                style={{ display: 'block', marginTop: 8 }}
+                href="https://staff-boom-almaty.deluxecarousel256.chatgpt.site/"
+                rel="noreferrer"
+              >
+                {t('Открыть прежний профиль', 'Бұрынғы профильді ашу')} ↗
+              </a>
+            </div>
+          )}
           {deleted && step === 'login' && (
             <div className="note good" role="status">
               {t('Аккаунт STAFF удалён.', 'STAFF аккаунты жойылды.')}
@@ -361,7 +405,12 @@ export default function Entry({
           {receipt ? (
             <Accepted value={receipt} t={t} done={() => change('login')} />
           ) : step === 'private' ? (
-            <PrivateEntry login={login} recover={ownerLink} back={() => change('login')} t={t} />
+            <PrivateEntry
+              done={() => location.replace('/')}
+              recover={ownerLink}
+              back={() => change('login')}
+              t={t}
+            />
           ) : step === 'recovery' || step === 'ownerReset' ? (
             <Recovery
               t={t}
@@ -427,7 +476,7 @@ export default function Entry({
             </>
           ) : (
             <>
-              {!legacy && (
+              {!legacy && !preview && (
                 <div className="segment">
                   <button
                     className={newAccount ? '' : 'selected'}
@@ -659,11 +708,19 @@ export default function Entry({
                         {t('Ввести PIN', 'PIN енгізу')}
                       </button>
                     )}
-                    <button className="btn warm" disabled={saving} onClick={() => change('register')}>
-                      <KeyRound />
-                      {t('У меня есть код приглашения', 'Шақыру кодым бар')}
-                    </button>
-                    <StorePromo t={t} onClick={() => change('business')} />
+                    {!preview && (
+                      <>
+                        <button
+                          className="btn warm"
+                          disabled={saving}
+                          onClick={() => change('register')}
+                        >
+                          <KeyRound />
+                          {t('У меня есть код приглашения', 'Шақыру кодым бар')}
+                        </button>
+                        <StorePromo t={t} onClick={() => change('business')} />
+                      </>
+                    )}
                   </>
                 )
               )}

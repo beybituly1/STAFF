@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { getChatGPTUser } from '../../chatgpt-auth'
-import { credentials, permitted } from '../../../lib/boom/access'
+import { arrive } from '../../../lib/boom/arrival'
+import { credentials, permitted, local, liveOrigin } from '../../../lib/boom/access'
 import { recovery } from '../../../lib/boom/recovery'
 import { passkeys } from '../../../lib/boom/passkeys'
 import {
@@ -36,7 +37,14 @@ const problem = (error: string, status: number) =>
 export async function POST(request: Request) {
   if (!permitted(request)) return problem('Откройте STAFF в браузере', 403)
   const db = env.DB
-  if (!db || !env.STAFF_LOGIN_SECRET || !env.STAFF_OWNER_EMAIL)
+  const localTest = local(request) && !env.STAFF_MODE
+  if (!local(request) && new URL(request.url).origin !== liveOrigin)
+    return problem('Неверный адрес STAFF', 403)
+  if (
+    !db ||
+    !env.STAFF_LOGIN_SECRET ||
+    (!localTest && !['preview', 'live'].includes(env.STAFF_MODE || ''))
+  )
     return problem('Команда ещё не настроена', 503)
   const auth = credentials(db, env.STAFF_LOGIN_SECRET, request)
   const keys = passkeys(db, auth, request),
@@ -48,6 +56,58 @@ export async function POST(request: Request) {
     if (raw.length > 24000) return problem('Запрос слишком большой', 413)
     const input = JSON.parse(raw),
       op = input.op
+    // Only a loopback development preview can use the test identity adapter.
+    if (!localTest && (input.legacy === true || op === 'ownerReset'))
+      return problem('Войдите по номеру или с резервным кодом', 403)
+    if (
+      env.STAFF_MODE === 'preview' &&
+      ![
+        'entry',
+        'checkBrowser',
+        'arrive',
+        'privateUnlock',
+        'privateLogin',
+        'logout',
+        'lock',
+        'pause',
+        'resume',
+        'login',
+        'unlock',
+        'state',
+        'keyBegin',
+        'quickKeyBegin',
+        'keyLogin',
+        'quickKeyLogin',
+        'companies',
+        'switchCompany',
+        'security',
+        'setPin',
+        'removePin',
+        'addKeyBegin',
+        'addKeyFinish',
+        'removeKeys',
+        'backupCode',
+        'privateCode',
+        'licenses',
+        'confirmPassword',
+        'restoreBackup',
+        'changePassword',
+      ].includes(op)
+    )
+      return problem('Идёт проверка переноса. Для рабочих изменений откройте прежний STAFF.', 400)
+    if (op === 'arrive') return send(await arrive(db, auth, env.STAFF_RELOCATION_KEY, input))
+    if (op === 'privateLogin') {
+      const row = await readRow(db, 1)
+      check(row, 'Профиль недоступен')
+      const pilot = unpack(row)
+      const key = Object.keys(pilot.links).find((k) => isPlatform(pilot, { key: k, owner: false }))
+      check(
+        key && pilot.privateAccess && (await auth.consumeDoor(key, pilot.privateAccess)),
+        'Снова введите личный код.',
+      )
+      await auth.confirmPassword(key, input.password)
+      return send({ ...session(pilot, { key, owner: false }), ...(await auth.start(key)) })
+    }
     if (op === 'entry') auth.probe()
     if (op === 'checkBrowser') return send({ ready: auth.canPersist() })
     if (op === 'privateUnlock') {
@@ -61,7 +121,7 @@ export async function POST(request: Request) {
         await auth.clear('pin')
         await auth.clear('face')
       }
-      return send({ ok: true, exit: op === 'logout' && !!(await getChatGPTUser()) })
+      return send({ ok: true, exit: localTest && op === 'logout' && !!(await getChatGPTUser()) })
     }
     if (op === 'keyBegin') return send(await keys.begin())
     if (op === 'quickKeyBegin') return send(await keys.beginDevice())
@@ -92,7 +152,7 @@ export async function POST(request: Request) {
     if (legacy || op === 'ownerReset') {
       const identity = await getChatGPTUser()
       check(identity, 'Вернитесь к входу и подтвердите прежний аккаунт через ChatGPT.')
-      if (identity.email.trim().toLowerCase() !== env.STAFF_OWNER_EMAIL.trim().toLowerCase()) {
+      if (identity.email.trim().toLowerCase() !== (env.STAFF_OWNER_EMAIL || '').trim().toLowerCase()) {
         if (startup) return send({ screen: 'unlinked' })
         return problem('Доступ закрыт', 400)
       }
@@ -299,6 +359,8 @@ export async function POST(request: Request) {
       check(written.meta.changes === 1, retry)
       return send({ until: company.until })
     }
+    if (!localTest && op === 'deleteAccount' && actor.key.startsWith('id_'))
+      return problem('Сначала передайте управление платформой STAFF.', 403)
     if (op === 'confirmPassword' || op === 'deleteAccount') {
       check(input.account === profile.id, 'Можно изменить только свой профиль')
       if (op === 'deleteAccount') check(input.confirm === true, 'Подтвердите удаление аккаунта')

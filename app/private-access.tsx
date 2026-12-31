@@ -32,12 +32,12 @@ export function Brand({ activate }: { activate?: () => void }) {
 export function PrivateEntry({
   t,
   back,
-  login,
+  done,
   recover,
 }: {
   t: T
   back: () => void
-  login: string
+  done: () => void
   recover: string
 }) {
   const [ready, set] = useState(false),
@@ -51,12 +51,41 @@ export function PrivateEntry({
           <p>
             {t('Подтверди свой аккаунт в течение пяти минут.', 'Бес минут ішінде аккаунтыңды раста.')}
           </p>
-          <a className="btn" href={login} target="_top">
-            {t('Войти через ChatGPT', 'ChatGPT арқылы кіру')}
-          </a>
-          <a className="btn warm" href={recover} target="_top">
-            {t('Восстановить пароль через ChatGPT', 'ChatGPT арқылы құпиясөзді қалпына келтіру')}
-          </a>
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (busy) return
+              wait(true)
+              fail('')
+              try {
+                await api('privateLogin', { password: new FormData(e.currentTarget).get('password') })
+                done()
+              } catch (e) {
+                set(false)
+                fail(reason(e))
+              } finally {
+                wait(false)
+              }
+            }}
+          >
+            <label className="form">
+              {t('Твой пароль STAFF', 'STAFF құпиясөзің')}
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+              />
+            </label>
+            <button className="btn" disabled={busy}>
+              {t('Войти', 'Кіру')}
+            </button>
+            <a className="btn warm" href={recover}>
+              {t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
+            </a>
+          </form>
         </>
       ) : (
         <form
@@ -121,8 +150,8 @@ export function Secret({ t, account, back }: { t: T; account: string; back: () =
       </div>
       <p>
         {t(
-          'На экране входа по номеру нажми на логотип STAFF пять раз. Введи личный код и подтверди свой аккаунт ChatGPT. Так же можно восстановить пароль.',
-          'Нөмірмен кіру бетінде STAFF белгісін бес рет бас. Жеке кодты енгізіп, ChatGPT аккаунтыңды раста. Құпиясөзді де осы жолмен қалпына келтіруге болады.',
+          'На экране входа по номеру нажми на логотип STAFF пять раз. Введи личный код и подтверди пароль STAFF. Для восстановления сохрани резервный код.',
+          'Нөмірмен кіру бетінде STAFF белгісін бес рет бас. Жеке код пен STAFF құпиясөзін енгіз. Қалпына келтіру үшін қосалқы кодты сақта.',
         )}
       </p>
       {code ? (

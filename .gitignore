@@ -43,3 +43,12 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Keep account material and local data outside Git
+*.sqlite*
+*.db
+*.env
+.env.*
+*.log
+*.vars
+*.local.json

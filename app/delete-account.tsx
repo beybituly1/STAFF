@@ -25,6 +25,21 @@ export function DeleteAccount({
       .then((r) => setCompanies(r.companies))
       .catch((e) => fail(reason(e)))
   }, [account])
+  if (owner)
+    return (
+      <section className="panel pad stack">
+        <h2>{name}</h2>
+        <p>
+          {t(
+            'Перед удалением нужно передать управление платформой STAFF.',
+            'Алдымен STAFF платформасын басқаруды беру қажет.',
+          )}
+        </p>
+        <button className="btn warm" onClick={back}>
+          {t('Назад', 'Артқа')}
+        </button>
+      </section>
+    )
   if (companies?.some((c) => c.holdsPilot))
     return (
       <section className="panel pad stack">

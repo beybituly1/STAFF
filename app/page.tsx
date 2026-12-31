@@ -1,13 +1,6 @@
-import { chatGPTSignInPath, chatGPTSignOutPath } from './chatgpt-auth'
+import { env } from 'cloudflare:workers'
 import Entry from './entry'
-
 export const dynamic = 'force-dynamic'
 export default function Home() {
-  return (
-    <Entry
-      ownerLink={chatGPTSignInPath('/?recover=chatgpt')}
-      login={chatGPTSignInPath('/?account=1')}
-      exit={chatGPTSignOutPath('/')}
-    />
-  )
+  return <Entry preview={env.STAFF_MODE === 'preview'} ownerLink="/?recover=1" login="/" exit="/" />
 }

@@ -139,6 +139,7 @@ function Stars({ n }: { n: number }) {
   )
 }
 export function App({
+  preview,
   online,
   exit,
   device,
@@ -150,6 +151,7 @@ export function App({
   ownerLink: string
   passwordChanged: () => void
   online: Session
+  preview?: boolean
   exit: string
   device: (d: Device) => void
 }) {
@@ -243,7 +245,7 @@ export function App({
   const expired = !!db.company && db.company.until <= now
   const left = db.company ? daysLeft(db.company.until, now) : 0
   const daysLabel = left === 1 ? 'день' : left >= 2 && left <= 4 ? 'дня' : 'дней'
-  const recoveryLink = platform ? ownerLink : '/?recover=1'
+  const recoveryLink = '/?recover=1'
   const jobs = permissions(dept)
   const shifts = db.shifts.filter((s) => s.uid === me.id).sort((a, b) => a.day.localeCompare(b.day))
   const managed = (s: Shift) => s.b === b && group(s.job) === dept
@@ -2666,7 +2668,7 @@ export function App({
             <section className="panel pad stack">
               <a className="link" target="_top" href={recoveryLink}>
                 {platform
-                  ? t('Восстановить через ChatGPT', 'ChatGPT арқылы қалпына келтіру')
+                  ? t('Восстановить по резервному коду', 'Қосалқы кодпен қалпына келтіру')
                   : t('Забыли пароль?', 'Құпиясөзді ұмыттың ба?')}
               </a>
               <PasswordEditor t={t} account={id} onDone={passwordChanged} />
@@ -3049,6 +3051,18 @@ export function App({
               </span>
               <Right size={18} />
             </button>
+          )}
+          {preview && (
+            <a
+              href="https://staff-boom-almaty.deluxecarousel256.chatgpt.site/"
+              className="note"
+              style={{ display: 'block' }}
+            >
+              {t(
+                'Копия для проверки. Смены и чаты доступны для просмотра. Открыть рабочий STAFF ↗',
+                'Тексеру көшірмесі. Ауысым мен чаттарды тек көруге болады. Негізгі STAFF ашу ↗',
+              )}
+            </a>
           )}
           {screen()}
         </div>

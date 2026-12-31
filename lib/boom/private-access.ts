@@ -8,7 +8,7 @@ import { newCode } from './recovery'
 type Access = ReturnType<typeof credentials>
 const signed = (actor: string, code: string) => 'private-login:' + actor + ':' + code
 // The code never authenticates the user. It unlocks one attempt to use the
-// original ChatGPT identity on the same browser for five minutes.
+// owner password on the same browser for five minutes.
 export async function openPrivate(auth: Access, data: Data, raw: unknown) {
   await auth.byAddress('private-door', 6)
   const code = typeof raw === 'string' ? raw.trim() : ''

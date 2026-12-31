@@ -7,7 +7,7 @@ const random = () => crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID
 const encode = (v: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(v)))
 const decode = (s: string) => Uint8Array.from(atob(s), (a) => a.charCodeAt(0))
 const hour = 3600 * 1000
-export const liveOrigin = 'https://staff-boom-almaty.deluxecarousel256.chatgpt.site'
+export const liveOrigin = 'https://app.staff-kz.workers.dev'
 export function local(req: Request) {
   const url = new URL(req.url)
   return url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)

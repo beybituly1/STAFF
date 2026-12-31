@@ -28,3 +28,9 @@ export const passkeys = sqliteTable('staff_passkey', {
   pubkey: text('pubkey').notNull(),
   counter: integer('counter').notNull(),
 })
+
+export const arrivals = sqliteTable('staff_arrival', {
+  actor: text('actor').primaryKey().notNull(),
+  companies: text('companies').notNull(),
+  expires: integer('expires').notNull(),
+})

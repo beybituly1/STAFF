@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "app",
+  "vars": { "STAFF_MODE": "preview" },
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "staff-production",
+      "migrations_dir": "./drizzle",
+      "database_id": "217c0a5a-4bfa-4e56-8293-32c8b55dd0c5",
+    },
+  ],
+}
