@@ -27,7 +27,9 @@
       "24": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/24/24.0x350@jpg.webp",
       "25": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/25/25.0x350@jpg.webp",
       "26": "https://coffeeboom.kz/wa-data/public/cfboom/images/13/00/00/26/26.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001104398597",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-box-park/"
   },
   {
     "id": 2,
@@ -47,7 +49,9 @@
       "08:00–00:00",
       "08:00–00:00"
     ],
-    "photos": {}
+    "photos": {},
+    "map": "https://2gis.kz/almaty/firm/70000001088778592",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-elif-garden/"
   },
   {
     "id": 3,
@@ -85,7 +89,9 @@
       "1687": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1687/1687.0x350@jpg.webp",
       "1688": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1688/1688.0x350@jpg.webp",
       "1689": "https://coffeeboom.kz/wa-data/public/cfboom/images/21/00/00/1689/1689.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001095717014",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/coffee-boom-roastersbakery/"
   },
   {
     "id": 4,
@@ -115,7 +121,8 @@
       "328": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/328/328.0x350@jpg.webp",
       "329": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/329/329.0x350@jpg.webp",
       "330": "https://coffeeboom.kz/wa-data/public/cfboom/images/81/00/00/330/330.0x350@jpg.webp"
-    }
+    },
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-4you/"
   },
   {
     "id": 5,
@@ -144,7 +151,9 @@
       "121": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/121/121.0x350@jpg.webp",
       "122": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/122/122.0x350@jpg.webp",
       "123": "https://coffeeboom.kz/wa-data/public/cfboom/images/33/00/00/123/123.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001084442335",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-zhk-ala-park/"
   },
   {
     "id": 6,
@@ -170,7 +179,9 @@
       "237": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/237/237.0x350@jpg.webp",
       "238": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/238/238.0x350@jpg.webp",
       "239": "https://coffeeboom.kz/wa-data/public/cfboom/images/59/00/00/239/239.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001081287891",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-tts-riviera-park/"
   },
   {
     "id": 7,
@@ -182,13 +193,13 @@
     "lat": 43.217141,
     "lon": 76.881999,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00"
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/196/196.144x144@jpg.webp",
@@ -200,7 +211,18 @@
       "201": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/201/201.0x350@jpg.webp",
       "202": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/202/202.0x350@jpg.webp",
       "203": "https://coffeeboom.kz/wa-data/public/cfboom/images/49/00/00/203/203.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001083347955",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001083347955"
   },
   {
     "id": 8,
@@ -212,13 +234,13 @@
     "lat": 43.205938,
     "lon": 76.885224,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00"
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/338/338.144x144@jpg.webp",
@@ -227,7 +249,18 @@
       "340": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/340/340.0x350@jpg.webp",
       "341": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/341/341.0x350@jpg.webp",
       "342": "https://coffeeboom.kz/wa-data/public/cfboom/images/83/00/00/342/342.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001068515874",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001068515874"
   },
   {
     "id": 9,
@@ -239,13 +272,13 @@
     "lat": 43.261321,
     "lon": 76.960539,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00"
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/450/450.144x144@jpg.webp",
@@ -255,7 +288,18 @@
       "453": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/453/453.0x350@jpg.webp",
       "454": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/454/454.0x350@jpg.webp",
       "455": "https://coffeeboom.kz/wa-data/public/cfboom/images/00/01/00/455/455.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001054629845",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001054629845"
   },
   {
     "id": 10,
@@ -267,11 +311,11 @@
     "lat": 43.259562,
     "lon": 76.94339,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
+      "08:00–23:00",
       "09:00–00:00",
       "09:00–00:00"
     ],
@@ -285,7 +329,18 @@
       "400": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/400/400.0x350@jpg.webp",
       "401": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/401/401.0x350@jpg.webp",
       "402": "https://coffeeboom.kz/wa-data/public/cfboom/images/92/00/00/402/402.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001061772322",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001061772322"
   },
   {
     "id": 11,
@@ -313,7 +368,9 @@
       "1794": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1794/1794.0x350@jpg.webp",
       "1795": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1795/1795.0x350@jpg.webp",
       "1796": "https://coffeeboom.kz/wa-data/public/cfboom/images/25/01/00/1796/1796.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001038800551",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-dostyk-plaza/"
   },
   {
     "id": 12,
@@ -343,7 +400,9 @@
       "72": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/72/72.0x350@jpg.webp",
       "73": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/73/73.0x350@jpg.webp",
       "74": "https://coffeeboom.kz/wa-data/public/cfboom/images/20/00/00/74/74.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001101279288",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/coffee-boom-roasters--bakery-v-forum-almaty/"
   },
   {
     "id": 13,
@@ -355,13 +414,13 @@
     "lat": 43.264112,
     "lon": 76.929592,
     "hours": [
+      "10:00–23:00",
+      "10:00–23:00",
+      "10:00–23:00",
+      "10:00–23:00",
       "10:00–00:00",
       "10:00–00:00",
-      "10:00–00:00",
-      "10:00–00:00",
-      "10:00–00:00",
-      "10:00–00:00",
-      "10:00–00:00"
+      "10:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/307/307.144x144@jpg.webp",
@@ -370,7 +429,18 @@
       "309": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/309/309.0x350@jpg.webp",
       "310": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/310/310.0x350@jpg.webp",
       "311": "https://coffeeboom.kz/wa-data/public/cfboom/images/78/00/00/311/311.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001074851871",
+    "coffeeBoomHours": [
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00",
+      "10:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001074851871"
   },
   {
     "id": 14,
@@ -398,7 +468,9 @@
       "114": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/114/114.0x350@jpg.webp",
       "115": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/115/115.0x350@jpg.webp",
       "116": "https://coffeeboom.kz/wa-data/public/cfboom/images/32/00/00/116/116.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001084318320",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-trts-mart/"
   },
   {
     "id": 15,
@@ -425,7 +497,9 @@
       "242": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/242/242.0x350@jpg.webp",
       "243": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/243/243.0x350@jpg.webp",
       "244": "https://coffeeboom.kz/wa-data/public/cfboom/images/63/00/00/244/244.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001081025582",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-atakent-mall/"
   },
   {
     "id": 16,
@@ -437,13 +511,13 @@
     "lat": 43.243297,
     "lon": 76.923196,
     "hours": [
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00"
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/181/181.144x144@jpg.webp",
@@ -452,7 +526,18 @@
       "183": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/183/183.0x350@jpg.webp",
       "184": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/184/184.0x350@jpg.webp",
       "185": "https://coffeeboom.kz/wa-data/public/cfboom/images/46/00/00/185/185.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001083458225",
+    "coffeeBoomHours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001083458225"
   },
   {
     "id": 17,
@@ -464,13 +549,13 @@
     "lat": 43.244597,
     "lon": 76.898187,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00"
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/155/155.144x144@jpg.webp",
@@ -480,7 +565,18 @@
       "158": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/158/158.0x350@jpg.webp",
       "159": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/159/159.0x350@jpg.webp",
       "160": "https://coffeeboom.kz/wa-data/public/cfboom/images/39/00/00/160/160.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001084068009",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001084068009"
   },
   {
     "id": 18,
@@ -492,13 +588,13 @@
     "lat": 43.2081,
     "lon": 76.911356,
     "hours": [
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00",
-      "08:00–00:00"
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/124/124.144x144@jpg.webp",
@@ -511,7 +607,18 @@
       "130": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/130/130.0x350@jpg.webp",
       "131": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/131/131.0x350@jpg.webp",
       "132": "https://coffeeboom.kz/wa-data/public/cfboom/images/34/00/00/132/132.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001086764095",
+    "coffeeBoomHours": [
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00",
+      "08:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001086764095"
   },
   {
     "id": 19,
@@ -541,7 +648,9 @@
       "1802": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1802/1802.0x350@jpg.webp",
       "1803": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1803/1803.0x350@jpg.webp",
       "1804": "https://coffeeboom.kz/wa-data/public/cfboom/images/26/01/00/1804/1804.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001042615061",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/na-panfilova/"
   },
   {
     "id": 20,
@@ -553,13 +662,13 @@
     "lat": 43.243514,
     "lon": 76.917465,
     "hours": [
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00",
-      "09:00–00:00"
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00",
+      "09:00–23:00"
     ],
     "photos": {
       "mini": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1805/1805.144x144@jpg.webp",
@@ -568,7 +677,18 @@
       "1808": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1808/1808.0x350@jpg.webp",
       "1809": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1809/1809.0x350@JPG.webp",
       "1810": "https://coffeeboom.kz/wa-data/public/cfboom/images/35/01/00/1810/1810.0x350@JPG.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001044631053",
+    "coffeeBoomHours": [
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00",
+      "09:00–00:00"
+    ],
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001044631053"
   },
   {
     "id": 21,
@@ -595,7 +715,9 @@
       "474": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/474/474.0x350@jpg.webp",
       "475": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/475/475.0x350@jpg.webp",
       "476": "https://coffeeboom.kz/wa-data/public/cfboom/images/04/01/00/476/476.0x350@jpg.webp"
-    }
+    },
+    "map": "https://2gis.kz/almaty/firm/70000001052335470",
+    "hoursSource": "https://coffeeboom.kz/ru/cf/coffeeshops/v-tts-moskva-metropolitan/"
   },
   {
     "id": 22,
@@ -705,6 +827,8 @@
       "08:00–00:00",
       "08:00–00:00"
     ],
-    "photos": {}
+    "photos": {},
+    "map": "https://2gis.kz/almaty/firm/70000001069315694",
+    "hoursSource": "https://2gis.kz/almaty/firm/70000001069315694"
   }
 ]

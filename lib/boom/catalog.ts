@@ -7,6 +7,8 @@ export type Location = {
   lat: number
   lon: number
   daily: [string, string]
+  hoursFromMap?: boolean
+  byDay?: Partial<Record<number, [string, string]>>
   weekend?: [string, string] | null
   photos: number[]
   phone?: string
@@ -16,6 +18,7 @@ export const directory: Location[] = [
   {
     id: 1,
     name: 'Box Park',
+    gisId: '70000001104398597',
     address: 'Розыбакиева, 2',
     lat: 43.248032,
     lon: 76.888117,
@@ -27,6 +30,7 @@ export const directory: Location[] = [
   {
     id: 2,
     name: 'ЖК Elif Garden',
+    gisId: '70000001088778592',
     address: 'Розыбакиева, 162/1',
     lat: 43.233019,
     lon: 76.891369,
@@ -38,6 +42,7 @@ export const directory: Location[] = [
   {
     id: 3,
     name: 'MEGA Alma-Ata',
+    gisId: '70000001095717014',
     address: 'Розыбакиева, 247А',
     lat: 43.202449,
     lon: 76.89197,
@@ -65,6 +70,7 @@ export const directory: Location[] = [
     lat: 43.208574,
     lon: 76.896379,
     gisId: '70000001069315694',
+    hoursFromMap: true,
     daily: ['08:00', '00:00'],
     photos: [],
     phone: '+7(708) 700-4007',
@@ -72,6 +78,7 @@ export const directory: Location[] = [
   {
     id: 5,
     name: 'ЖК Ala Park',
+    gisId: '70000001084442335',
     address: 'Сатпаева, 82/1',
     lat: 43.233623,
     lon: 76.884371,
@@ -83,6 +90,7 @@ export const directory: Location[] = [
   {
     id: 6,
     name: 'ТЦ Riviera Park',
+    gisId: '70000001081287891',
     address: 'Сатпаева, 90/21',
     lat: 43.232106,
     lon: 76.875037,
@@ -94,49 +102,59 @@ export const directory: Location[] = [
   {
     id: 7,
     name: 'ЖК Soho 17',
+    gisId: '70000001083347955',
     address: 'Навои, 58/1, блок 3',
     lat: 43.217141,
     lon: 76.881999,
     slug: 'v-zhk-soho-17',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['08:00', '23:00'],
     photos: [196, 197, 198, 199, 200, 201, 202, 203],
     phone: '+7(700) 360-3111',
   },
   {
     id: 8,
     name: 'ЖК Шахристан',
+    gisId: '70000001068515874',
     address: 'Навои, 208/5',
     lat: 43.205938,
     lon: 76.885224,
     slug: 'v-zhk-shakhristan',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['08:00', '23:00'],
     photos: [338, 339, 340, 341, 342],
     phone: '+7(705) 480-0111',
   },
   {
     id: 9,
     name: 'На Гоголя',
+    gisId: '70000001054629845',
     address: 'Гоголя, 15',
     lat: 43.261321,
     lon: 76.960539,
     slug: 'na-gogolya',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['08:00', '23:00'],
     photos: [450, 451, 452, 453, 454, 455],
     phone: '+7(700) 096-9111',
   },
   {
     id: 10,
     name: 'Юбилейный',
+    gisId: '70000001061772322',
     address: 'Гоголя, 58',
     lat: 43.259562,
     lon: 76.94339,
     slug: 'yubileynyy',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['08:00', '23:00'],
+    weekend: ['09:00', '00:00'],
     photos: [395, 396, 397, 398, 399, 400, 401, 402],
   },
   {
     id: 11,
     name: 'Dostyk Plaza',
+    gisId: '70000001038800551',
     address: 'Самал-2, 111',
     lat: 43.233478,
     lon: 76.956685,
@@ -148,6 +166,7 @@ export const directory: Location[] = [
   {
     id: 12,
     name: 'Forum Almaty',
+    gisId: '70000001101279288',
     address: 'Сейфуллина, 617',
     lat: 43.233413,
     lon: 76.935945,
@@ -159,17 +178,21 @@ export const directory: Location[] = [
   {
     id: 13,
     name: 'MEGA Park',
+    gisId: '70000001074851871',
     address: 'Макатаева, 127/1',
     lat: 43.264112,
     lon: 76.929592,
     slug: 'v-mega-park',
-    daily: ['10:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['10:00', '23:00'],
+    byDay: { 4: ['10:00', '00:00'], 5: ['10:00', '00:00'] },
     photos: [307, 308, 309, 310, 311],
     phone: '+7(776) 011-1333',
   },
   {
     id: 14,
     name: 'ТРЦ MART',
+    gisId: '70000001084318320',
     address: 'Зорге, 18/4',
     lat: 43.335863,
     lon: 76.953523,
@@ -181,6 +204,7 @@ export const directory: Location[] = [
   {
     id: 15,
     name: 'Atakent Mall',
+    gisId: '70000001081025582',
     address: 'Тимирязева, 38/1',
     lat: 43.224998,
     lon: 76.910772,
@@ -192,39 +216,46 @@ export const directory: Location[] = [
   {
     id: 16,
     name: 'ЖК Lamiya',
+    gisId: '70000001083458225',
     address: 'Ади Шарипова, 145 к4',
     lat: 43.243297,
     lon: 76.923196,
     slug: 'v-zhk-lamiya',
-    daily: ['08:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['09:00', '23:00'],
     photos: [181, 182, 183, 184, 185],
     phone: '+7(700) 111-3388',
   },
   {
     id: 17,
     name: 'Парк Махатмы Ганди',
+    gisId: '70000001084068009',
     address: 'Жамбыла, 200',
     lat: 43.244597,
     lon: 76.898187,
     slug: 'v-parke-imeni-makhatmy-gandi',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['08:00', '00:00'],
     photos: [155, 156, 157, 158, 159, 160],
     phone: '+7(700) 111-3601',
   },
   {
     id: 18,
     name: 'На Ходжанова',
+    gisId: '70000001086764095',
     address: 'Ходжанова, 77',
     lat: 43.2081,
     lon: 76.911356,
     slug: 'na-khodzhanova',
-    daily: ['08:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['09:00', '00:00'],
     photos: [124, 125, 126, 127, 128, 129, 130, 131, 132],
     phone: '+7(700) 111-3606',
   },
   {
     id: 19,
     name: 'На Панфилова',
+    gisId: '70000001042615061',
     address: 'Панфилова, 108',
     lat: 43.253626,
     lon: 76.945573,
@@ -236,17 +267,20 @@ export const directory: Location[] = [
   {
     id: 20,
     name: 'На Кожамкулова',
+    gisId: '70000001044631053',
     address: 'Кожамкулова, 273',
     lat: 43.243514,
     lon: 76.917465,
     slug: 'na-kozhamkulova',
-    daily: ['09:00', '00:00'],
+    hoursFromMap: true,
+    daily: ['09:00', '23:00'],
     photos: [1805, 1807, 1808, 1809, 1810],
     phone: '+7(707) 111-2999',
   },
   {
     id: 21,
     name: 'Moskva Metropolitan',
+    gisId: '70000001052335470',
     address: '8-й микрорайон, 37/1',
     lat: 43.226844,
     lon: 76.863332,
@@ -313,9 +347,10 @@ export const mapUrl = (s: Pick<Location, 'id' | 'address'>) => {
 }
 export const sourceUrl = (s: Location) =>
   s.slug ? 'https://coffeeboom.kz/ru/cf/coffeeshops/' + s.slug + '/' : mapUrl(s)
+export const hoursUrl = (s: Location) => (s.hoursFromMap ? mapUrl(s) : sourceUrl(s))
 export const coverUrl = (id: number) => '/art/branches/' + id + '-mini.webp'
 export const photoUrl = (id: number, photo: number) =>
   id === 3 ? '/art/mega/' + photo + '.webp' : '/art/branches/' + id + '-' + photo + '.webp'
 export const guestSlot = (site: Location, day: number) =>
-  day >= 5 && site.weekend !== undefined ? site.weekend : site.daily
+  site.byDay?.[day] ?? (day >= 5 && site.weekend !== undefined ? site.weekend : site.daily)
 export const references = directory.filter((z) => z.infoOnly)

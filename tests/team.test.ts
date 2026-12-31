@@ -72,15 +72,20 @@ test('Opening, arrival and closing times depend on the Almaty work date', () => 
   const z = (id: number) => branchById(d, id)
   assert.equal(guestTime(z(3), '2027-01-11', false), '10:00 – 00:00')
   assert.equal(shiftTime(z(3), '2027-01-11', false), '09:30 – 00:00')
-  const early = [1, 2, 4, 5, 11, 16, 18, 26]
+  const early = [1, 2, 4, 5, 7, 8, 9, 10, 11, 17, 26]
   for (const branch of d.branches) {
-    const open = early.includes(branch.id)
+    const normalOpen = early.includes(branch.id)
       ? '08:00'
       : [3, 13, 14].includes(branch.id)
         ? '10:00'
         : '09:00'
-    const close = branch.id === 14 ? '22:00' : '00:00'
     for (let i = 11; i <= 17; i++) {
+      const open = branch.id === 10 && i >= 16 ? '09:00' : normalOpen
+      const closesAtEleven =
+        [7, 8, 9, 16, 20].includes(branch.id) ||
+        (branch.id === 10 && i < 16) ||
+        (branch.id === 13 && i !== 15 && i !== 16)
+      const close = branch.id === 14 ? '22:00' : closesAtEleven ? '23:00' : '00:00'
       assert.equal(guestTime(branch, '2027-01-' + i, false), open + ' – ' + close)
       assert.equal(shiftTime(branch, '2027-01-' + i, false), arrival(open) + ' – ' + close)
     }
@@ -168,6 +173,7 @@ import {
   coverUrl,
   guestSlot,
   sourceUrl,
+  hoursUrl,
   locationById,
   mapUrl,
 } from '../lib/boom/catalog'
@@ -186,6 +192,8 @@ test('All 26 locations match their Coffee Boom and 2GIS sources, including weeke
   for (const site of directory) {
     const src = sources[site.id - 1]
     assert.equal(sourceUrl(site), src.source)
+    assert.equal(hoursUrl(site), src.hoursSource ?? src.source)
+    if (!site.infoOnly) assert.equal(mapUrl(site), src.map)
     assert(![44, 55, 75].includes(src.site))
     for (let i = 0; i < 7; i++) assert.equal(guestSlot(site, i)?.join('–') || 'closed', src.hours[i])
     assert.deepEqual(
@@ -198,6 +206,10 @@ test('All 26 locations match their Coffee Boom and 2GIS sources, including weeke
     for (const id of site.photos) assert(existsSync('public' + photoUrl(site.id, id)))
     if (site.photos.length) assert(existsSync('public' + coverUrl(site.id)))
   }
+  assert.deepEqual(
+    directory.filter((z) => z.hoursFromMap && z.slug).map((z) => z.id),
+    [7, 8, 9, 10, 13, 16, 17, 18, 20],
+  )
   assert.equal(locationById(21)?.phone?.slice(-4), '8999')
   assert.equal(guestSlot(references[0], 5)?.[1], '18:00')
   assert.equal(guestSlot(references[2], 6), null)

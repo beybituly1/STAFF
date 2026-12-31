@@ -28,7 +28,7 @@ import {
   locationById,
   coverUrl,
   photoUrl,
-  sourceUrl,
+  hoursUrl,
   mapUrl,
   guestSlot,
   references,
@@ -74,6 +74,7 @@ export function Directory({
       [
         s.name,
         s.address,
+        s.id === 7 ? 'Сохо ЖК Сохо 17 Soho-17' : '',
         ...(s.name.includes('4YOU-')
           ? [
               s.name.replace('4YOU', '4U'),
@@ -204,7 +205,7 @@ export function ReferencePage({
             </div>
           ))}
         </div>
-        <a className="meta scheduleSource" href={sourceUrl(site)} target="_blank" rel="noreferrer">
+        <a className="meta scheduleSource" href={hoursUrl(site)} target="_blank" rel="noreferrer">
           {t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')}
           <ExternalLink size={15} />
         </a>
@@ -333,7 +334,7 @@ export function HoursCard({
     current = weekday(today),
     slot = week?.[current],
     site = locationById(z.id),
-    source = site && sourceUrl(site)
+    source = site && hoursUrl(site)
   const names = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'] : weekdays
   const update = (index: number, field: keyof DayHours, value: string) =>
     edit((old) => old?.map((s, i) => (index === i ? { ...s, [field]: value } : s)))
@@ -342,7 +343,7 @@ export function HoursCard({
       <div className="between">
         <h3>{t('Сегодня', 'Бүгін')}</h3>
         <span className="minor">
-          {z.week ? t('От руководителя', 'Басшыдан') : site?.slug ? 'Coffee Boom' : '2ГИС'}
+          {z.week ? t('От руководителя', 'Басшыдан') : !site?.hoursFromMap ? 'Coffee Boom' : '2ГИС'}
         </span>
       </div>
       {slot ? (
@@ -398,7 +399,7 @@ export function HoursCard({
       )}
       {source && (
         <a className="meta scheduleSource" href={source} target="_blank" rel="noreferrer">
-          {site?.slug
+          {!site?.hoursFromMap
             ? t('Часы на сайте Coffee Boom', 'Coffee Boom сайтында')
             : t('Часы работы в 2ГИС', '2ГИС-тегі жұмыс уақыты')}
           <ExternalLink size={15} />
@@ -462,7 +463,7 @@ export function HoursCard({
               disabled={busy}
               onClick={() => edit(standardWeek(z.id))}
             >
-              {site?.slug
+              {!site?.hoursFromMap
                 ? t('Подставить часы Coffee Boom', 'Coffee Boom уақытын қою')
                 : t('Подставить часы из 2ГИС', '2ГИС уақытын қою')}
             </button>
